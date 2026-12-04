@@ -1,4 +1,3 @@
-import functools
 from collections import defaultdict, deque
 
 import networkx as nx
@@ -48,18 +47,32 @@ def _ordered_edges_encoding(g, node):
     Returns (encoding, discovery_order, order_lookup) for the DFS serialization of the graph reachable from node: the\
     labels in discovery order and the out-sequences as discovery indices, encoded injectively before hashing.
     """
-    discovery_order = []
-    succ_iter = functools.partial(_port_successors, g)
-    for reachable_node in _dfs(node, succ_iter):
-        discovery_order.append(reachable_node)
+    cached_succ = {}
 
+    def succ_iter(u):
+        succ = cached_succ.get(u)
+        if succ is None:
+            succ = list(_port_successors(g, u))
+            cached_succ[u] = succ
+        return iter(succ)
+
+    discovery_order = list(_dfs(node, succ_iter))
     labels = [g.nodes[n]['label'] for n in discovery_order]
-
     order_lookup = invert_list(discovery_order)
-
-    out_seq = [[order_lookup[succ] for succ in succ_iter(node)] for node in discovery_order]
+    out_seq = [[order_lookup[succ] for succ in cached_succ[n]] for n in discovery_order]
 
     return (encode((labels, out_seq)), discovery_order, order_lookup)
+
+def _ordered_lists_encoding(labels, out, start):
+    """
+    DFS serialization from integer state start using pre-sorted out-sequences out[p], in O(r + e) time.
+    Returns (encoding, discovery_order, order_lookup) over integer state indices.
+    """
+    discovery_order = list(_dfs(start, lambda p: iter(out[p])))
+    dfs_labels = [labels[p] for p in discovery_order]
+    order_lookup = invert_list(discovery_order)
+    out_seq = [[order_lookup[q] for q in out[p]] for p in discovery_order]
+    return (encode((dfs_labels, out_seq)), discovery_order, order_lookup)
 
 def _ordered_edges_hash(g, node, string_hash_fun):
     (encoding, discovery_order, order_lookup) = _ordered_edges_encoding(g, node)
@@ -88,7 +101,7 @@ def ordered_sc_global_hash(g, hash_nodes=False, string_hash_fun=hash_sha256):
     The canonical form is the DFS serialization (see ordered_node_hash) whose encoding is lexicographically least,\
     compared before hashing, taken over the nodes of a canonically chosen class of nodes with isomorphic ordered unfoldings: a smallest class, and among those the one\
     with the least canonical block id. Isomorphisms map this class onto the corresponding class, so the choice is\
-    canonical. Runs in O(m log^2 n + c(n+m)) time, plus the cost of hashing, where c is the size of the class. This is\
+    canonical. Runs in O((n+m) log^2 n + c(n+m)) time, plus the cost of hashing, where c is the size of the class. This is\
     near-linear when some class is small, and O(n(n+m)) when all nodes have isomorphic ordered unfoldings, for example\
     when every port permutes the nodes.
 
@@ -111,7 +124,7 @@ def ordered_sc_global_hash(g, hash_nodes=False, string_hash_fun=hash_sha256):
     for b in block:
         size[b] += 1
     chosen = min((b for b in range(num_blocks) if size[b] > 0), key=lambda b: (size[b], b))
-    candidates = [nodes[p] for p in range(len(nodes)) if block[p] == chosen]
+    candidates = [p for p in range(len(nodes)) if block[p] == chosen]
 
     # The candidates whose serialization has the least encoding form the orbit of the canonical root, and their
     # discovery orders give all automorphisms: the automorphism that maps the canonical root to another such candidate
@@ -120,7 +133,7 @@ def ordered_sc_global_hash(g, hash_nodes=False, string_hash_fun=hash_sha256):
     best_encoding = None
     best_orders = []
     for r in candidates:
-        (encoding, order, order_lookup) = _ordered_edges_encoding(g, r)
+        (encoding, order, order_lookup) = _ordered_lists_encoding(labels, out, r)
         if best_encoding is None or encoding < best_encoding:
             (best_encoding, canon_order_lookup) = (encoding, order_lookup)
             best_orders = [order]
@@ -132,14 +145,12 @@ def ordered_sc_global_hash(g, hash_nodes=False, string_hash_fun=hash_sha256):
         return g_hash
 
     orbit_mapping = dict()
-    for (i, n) in enumerate(best_orders[0]):
-        if n not in orbit_mapping:
+    for (i, p) in enumerate(best_orders[0]):
+        if p not in orbit_mapping:
             orbit = [order[i] for order in best_orders]
             orbit_mapping.update(_orbit_indices(canon_order_lookup, [orbit]))
 
-    node_hashes = dict()
-    for n in g.nodes:
-        node_hashes[n] = string_hash_fun(encode((orbit_mapping[n], g_hash)))
+    node_hashes = {nodes[p]: string_hash_fun(encode((orbit_mapping[p], g_hash))) for p in range(len(nodes))}
 
     return (g_hash, node_hashes)
 
