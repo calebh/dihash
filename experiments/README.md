@@ -30,9 +30,9 @@ Times each hash on ordered random digraphs, on a marked directed cycle, or on pe
 quadratic and runs only up to `--quadratic-max` nodes (4000 by default); `HMg_ord` runs up to `--merkle-max` nodes (all
 sizes by default; 4000 for the permutation graphs, where it is quadratic). Sizes that are not run appear as dashes in
 the table. The graphs, and hence the `scc` column, depend only on the seeds. The times depend on the machine; the
-paper's numbers were measured with Python 3.13 on one core of an Intel Xeon at 2.1 GHz. The runs at the sizes above
-took about 7 minutes for the random graphs, 2 minutes for the cycle and 17 minutes for the permutation graphs, almost
-all of it in the quadratic columns at n = 4000.
+paper's numbers were measured with Python 3.15 on one core of an Intel Xeon at 2.3 GHz, with pynauty from conda-forge.
+The runs at the sizes above took about 3 minutes for the random graphs, 1 minute for the cycle and 5 minutes for the
+permutation graphs, almost all of it in the quadratic columns at n = 4000.
 
 ## granularity.py
 

@@ -1090,7 +1090,7 @@ In their later work, Arshad et al.\ \cite{Arshad2018-ij} give a graph message au
 \section{Experimental Results}
 \label{sec:experiments}
 
-We implemented the algorithms of this paper in the dihash Python library\footnote{\url{https://github.com/calebh/dihash}}. Global canonization and orbits use nauty through pynauty \cite{nauty}. The local hashes use a simpler version of canonical color refinement that splits blocks by sorting, which takes $O((n+m)\log^2 n)$ time, and, for bisimilarity, the algorithm of Paige and Tarjan. Ordered local hashing similarly uses a sorting-based canonical version of Hopcroft's algorithm (taking $O((n+m)\log^2 n)$ time) both to minimize and to order each component. All hashes use SHA-256 over an injective encoding. Running times were measured with Python 3.13 on a single core of an Intel Xeon processor at 2.1\,GHz. The recorded Merkle timings use an earlier encoding that hashes each augmented label before serializing the component. The current implementation stores those labels directly in the component record as in Algorithm~\ref{alg:merklegraphhash}.
+We implemented the algorithms of this paper in the dihash Python library\footnote{\url{https://github.com/calebh/dihash}}. Global canonization and orbits use nauty through pynauty \cite{nauty}. The local hashes use a simpler version of canonical color refinement that splits blocks by sorting, which takes $O((n+m)\log^2 n)$ time, and, for bisimilarity, the algorithm of Paige and Tarjan. Ordered local hashing similarly uses a sorting-based canonical version of Hopcroft's algorithm (taking $O((n+m)\log^2 n)$ time) both to minimize and to order each component. All hashes use SHA-256 over an injective encoding. Running times were measured with Python 3.15 on a single core of an Intel Xeon processor at 2.3\,GHz.
 
 \paragraph{Validation.} The test suite of the library compares every hash with an independent brute-force decision of the corresponding equivalence:
 \begin{itemize}
@@ -1100,7 +1100,7 @@ We implemented the algorithms of this paper in the dihash Python library\footnot
   \item rooted ordered isomorphism, by simultaneous traversal;
   \item global Merkle equivalence, by a direct implementation of Definition~\ref{def:merkle-eq}.
 \end{itemize}
-For Table~\ref{tab:validation} we ran these comparisons on 3000 random pairs of labeled graphs per scheme, each with 1--6 nodes, edge probability $0.15$, $0.3$ or $0.45$, self-loops allowed, and one or two labels. In $40\%$ of the pairs the second graph is a copy of the first with renamed nodes and a random insertion order. Where marked, half of the pairs are multidigraphs, in which some nodes have parallel edges, and ordered graphs then link to the same target more than once. Every pair of nodes of the two graphs was compared, and no disagreement was found. The test suite also confirms the separating examples of Proposition~\ref{prop:merkle-position} and the orbits of Figure~\ref{fig:orbitexample}. It checks that the canonical refinement is invariant under renumbering of the nodes, and that the local hashes do not change when a node is split into two copies that share its outgoing edges and divide its incoming edges, which preserves all unfoldings.
+For Table~\ref{tab:validation} we ran these comparisons on 3000 random pairs of labeled graphs per scheme, each with 1--6 nodes, edge probability $0.15$, $0.3$ or $0.45$, self-loops allowed, and one or two labels. In $40\%$ of the pairs the second graph is a copy of the first with renamed nodes and a random insertion order. Where marked, the scheme was also compared on 3000 further pairs of multidigraphs, in which some nodes have parallel edges and ordered graphs link to the same target more than once. Every pair of nodes of the two graphs was compared, and no disagreement was found. The test suite also confirms the separating examples of Proposition~\ref{prop:merkle-position} and the orbits of Figure~\ref{fig:orbitexample}. It checks that the canonical refinement is invariant under renumbering of the nodes, and that the local hashes do not change when a node is split into two copies that share its outgoing edges and divide its incoming edges, which preserves all unfoldings.
 
 \begin{table}[t]
 \centering
@@ -1124,7 +1124,7 @@ Ordered Merkle hashes, global and local$^*$ (Thm.~\ref{thm:merkle}, Prop.~\ref{p
 \end{tabular}
 \end{table}
 
-\paragraph{Scaling.} Table~\ref{tab:scaling} reports running times on three families of ordered digraphs. The random digraphs have two labels and $2n$ randomly drawn edges, with duplicates discarded and ports in order of insertion; they have a giant strongly connected component containing $63$--$65\%$ of the nodes. The second family is the directed $n$-cycle in which one node has a different label, a worst case for refinement by rounds of hashing, which needs about $n/2$ rounds there. The third family is the worst case of Algorithm~\ref{alg:scc-outgoing-edges}: all labels are equal, the first port follows a random $n$-cycle and the second a random permutation, so every port permutes the nodes and all nodes lie in a single class of $\equiv$. For the random digraphs and the permutation graphs we report the median over three graphs. The unordered hashes ignore the ports. From $n=4000$ on, when $n$ quadruples, the running time of every local hash, and of the local Merkle hashes, grows by a factor between $3.5$ and $6.6$, and graphs with $64{,}000$ nodes are hashed in at most $5$\,s. Computing $\HO$ for every node runs a depth-first search from every node, and its running time grows by a factor of $17$ to $20$ when $n$ quadruples, i.e.\ quadratically. The global Merkle hash of an ordered graph runs Algorithm~\ref{alg:scc-outgoing-edges} on every component. On the random digraphs and on the cycle the classes $C$ are small, and this hash scales like the local hashes. On the permutation graphs $C$ contains all $n$ nodes, and its running time grows quadratically, like that of $\HO$ for every node.
+\paragraph{Scaling.} Table~\ref{tab:scaling} reports running times on three families of ordered digraphs. The random digraphs have two labels and $2n$ randomly drawn edges, with duplicates discarded and ports in order of insertion; they have a giant strongly connected component containing $63$--$65\%$ of the nodes. The second family is the directed $n$-cycle in which one node has a different label, a worst case for refinement by rounds of hashing, which needs $n-2$ rounds there. The third family is the worst case of Algorithm~\ref{alg:scc-outgoing-edges}: all labels are equal, the first port follows a random $n$-cycle and the second a random permutation, so every port permutes the nodes and all nodes lie in a single class of $\equiv$. For the random digraphs and the permutation graphs we report the median over three graphs. The unordered hashes ignore the ports. From $n=4000$ on, when $n$ quadruples, the running time of every local hash, and of the local Merkle hashes, grows by a factor between $3.8$ and $7.7$, and graphs with $64{,}000$ nodes are hashed in at most $3.3$\,s. Computing $\HO$ for every node runs a depth-first search from every node, and its running time grows by a factor of $16$ to $20$ when $n$ quadruples, i.e.\ quadratically. The global Merkle hash of an ordered graph runs Algorithm~\ref{alg:scc-outgoing-edges} on every component. On the random digraphs and on the cycle the classes $C$ are small, and this hash scales like the local hashes. On the permutation graphs $C$ contains all $n$ nodes, and its running time grows quadratically, like that of $\HO$ for every node.
 
 \begin{table}[t]
 \centering
@@ -1136,18 +1136,18 @@ Ordered Merkle hashes, global and local$^*$ (Thm.~\ref{thm:merkle}, Prop.~\ref{p
 \toprule
 Graph & $n$ & largest SCC & $\HL$ & $\HB$ & ordered local & $\HMl$ (unord.) & $\HMl$ (ord.) & $\HO$, all nodes & $\HMg$ (ord.) \\
 \midrule
-random & 1000  & 654   & 0.020 & 0.022 & 0.019 & 0.038 & 0.036 & 4.775  & 0.044 \\
-random & 4000  & 2546  & 0.101 & 0.112 & 0.104 & 0.223 & 0.221 & 86.19  & 0.196 \\
-random & 16000 & 10050 & 0.539 & 0.518 & 0.525 & 0.779 & 0.875 & --     & 1.011 \\
-random & 64000 & 40287 & 2.826 & 3.435 & 3.025 & 4.189 & 4.255 & --     & 4.637 \\
-cycle  & 1000  & 1000  & 0.019 & 0.016 & 0.042 & 0.054 & 0.052 & 5.877  & 0.029 \\
-cycle  & 4000  & 4000  & 0.069 & 0.067 & 0.069 & 0.077 & 0.084 & 100.67 & 0.096 \\
-cycle  & 16000 & 16000 & 0.324 & 0.318 & 0.293 & 0.388 & 0.353 & --     & 0.398 \\
-cycle  & 64000 & 64000 & 1.812 & 1.897 & 1.561 & 1.548 & 1.515 & --     & 1.843 \\
-perm.  & 1000  & 1000  & 0.004 & 0.003 & 0.004 & 0.017 & 0.018 & 7.574  & 7.842 \\
-perm.  & 4000  & 4000  & 0.013 & 0.015 & 0.017 & 0.091 & 0.096 & 153.12 & 155.86 \\
-perm.  & 16000 & 16000 & 0.064 & 0.077 & 0.102 & 0.393 & 0.425 & --     & -- \\
-perm.  & 64000 & 64000 & 0.368 & 0.473 & 0.522 & 1.872 & 2.188 & --     & -- \\
+random & 1000  & 654   & 0.015 & 0.015 & 0.013 & 0.029 & 0.029 & 2.085  & 0.028 \\
+random & 4000  & 2546  & 0.069 & 0.071 & 0.064 & 0.138 & 0.152 & 41.88  & 0.140 \\
+random & 16000 & 10050 & 0.325 & 0.353 & 0.320 & 0.610 & 0.607 & --     & 0.565 \\
+random & 64000 & 40287 & 1.892 & 2.241 & 1.837 & 3.130 & 3.292 & --     & 3.136 \\
+cycle  & 1000  & 1000  & 0.013 & 0.011 & 0.010 & 0.014 & 0.013 & 2.806  & 0.021 \\
+cycle  & 4000  & 4000  & 0.049 & 0.050 & 0.053 & 0.057 & 0.056 & 45.33  & 0.052 \\
+cycle  & 16000 & 16000 & 0.242 & 0.260 & 0.202 & 0.257 & 0.248 & --     & 0.243 \\
+cycle  & 64000 & 64000 & 1.167 & 1.451 & 1.062 & 1.336 & 1.249 & --     & 1.259 \\
+perm.  & 1000  & 1000  & 0.002 & 0.002 & 0.003 & 0.010 & 0.012 & 3.154  & 1.765 \\
+perm.  & 4000  & 4000  & 0.009 & 0.010 & 0.011 & 0.049 & 0.062 & 57.81  & 34.84 \\
+perm.  & 16000 & 16000 & 0.052 & 0.077 & 0.076 & 0.341 & 0.335 & --     & -- \\
+perm.  & 64000 & 64000 & 0.330 & 0.473 & 0.458 & 1.712 & 1.890 & --     & -- \\
 \bottomrule
 \end{tabular}
 \end{table}

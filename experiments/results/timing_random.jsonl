@@ -1,4 +1,4 @@
-{"family": "random", "n": 1000, "scc": 654, "HL": 0.02, "HB": 0.022, "ord_local": 0.019, "HMl_unord": 0.038, "HMl_ord": 0.036, "HO_all": 4.775, "HMg_ord": 0.044}
-{"family": "random", "n": 4000, "scc": 2546, "HL": 0.101, "HB": 0.112, "ord_local": 0.104, "HMl_unord": 0.223, "HMl_ord": 0.221, "HO_all": 86.188, "HMg_ord": 0.196}
-{"family": "random", "n": 16000, "scc": 10050, "HL": 0.539, "HB": 0.518, "ord_local": 0.525, "HMl_unord": 0.779, "HMl_ord": 0.875, "HMg_ord": 1.011}
-{"family": "random", "n": 64000, "scc": 40287, "HL": 2.826, "HB": 3.435, "ord_local": 3.025, "HMl_unord": 4.189, "HMl_ord": 4.255, "HMg_ord": 4.637}
+{"family": "random", "n": 1000, "scc": 654, "HL": 0.015, "HB": 0.015, "ord_local": 0.013, "HMl_unord": 0.029, "HMl_ord": 0.029, "HO_all": 2.085, "HMg_ord": 0.028}
+{"family": "random", "n": 4000, "scc": 2546, "HL": 0.069, "HB": 0.071, "ord_local": 0.064, "HMl_unord": 0.138, "HMl_ord": 0.152, "HO_all": 41.881, "HMg_ord": 0.14}
+{"family": "random", "n": 16000, "scc": 10050, "HL": 0.325, "HB": 0.353, "ord_local": 0.32, "HMl_unord": 0.61, "HMl_ord": 0.607, "HMg_ord": 0.565}
+{"family": "random", "n": 64000, "scc": 40287, "HL": 1.892, "HB": 2.241, "ord_local": 1.837, "HMl_unord": 3.13, "HMl_ord": 3.292, "HMg_ord": 3.136}
