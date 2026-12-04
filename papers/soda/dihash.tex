@@ -142,65 +142,64 @@ We study structural hashing of vertex-labeled directed graphs, with a focus on p
 
 \section{Introduction}\label{sec:introduction}
 
-Content-addressed storage identifies an object by a hash of its contents. For a tree or an acyclic dependency graph, Merkle hashing makes this construction compositional: each object's hash incorporates the hashes of the objects it references \cite{merkle1987digital,git,ipfs}. For directed graphs with cycles, however, this recursion is not well founded. More fundamentally, there is no single notion of when two graph vertices should be considered the same: an application may care about their positions in an entire graph, their reachable structure, or only the observations made by repeatedly following outgoing edges.
-
-Algorithm \ref{alg:merklehashing} gives a simple recursive implementation of Merkle tree hashing for ordered binary trees. This particular variation of Merkle hashing has seen use in many applications, including cryptocurrency \cite{bitcoin}, version control systems \cite{git}, and distributed hypertext document storage systems \cite{ipfs}. For \emph{unordered} trees, replacing the sequence of child hashes by a sorted multiset of child hashes yields a hash that is invariant under tree isomorphism.
+Content-addressed storage identifies an object by a hash of its contents. For a tree or an acyclic dependency graph, Merkle hashing makes this construction compositional: each object's hash incorporates the hashes of the objects it references \cite{merkle1987digital,git,ipfs}. Algorithm \ref{alg:merklehashing} gives a simple recursive implementation of Merkle tree hashing for ordered binary trees. This particular variation of Merkle hashing has seen use in many applications, including cryptocurrency \cite{bitcoin}, version control systems \cite{git}, and distributed hypertext document storage systems \cite{ipfs}.
 
 \begin{algorithm}
-\caption{Recursive Merkle Hashing of a Full Ordered Binary Tree}
-\label{alg:merklehashing}
-\[
-\operatorname{mh}(n) =
-\begin{cases}
-    \mathcal{H}\bigl(\enc((L(n),))\bigr) & n \text{ is a leaf} \\
-    \mathcal{H}\bigl(\enc((L(n),\operatorname{mh}(n_{\mathrm{left}}),\operatorname{mh}(n_{\mathrm{right}})))\bigr)
-    & n \text{ is internal}
-\end{cases}
-\]
-\end{algorithm}
+  \caption{Recursive Merkle Hashing of a Full Ordered Binary Tree}
+  \label{alg:merklehashing}
+  \[
+  \operatorname{mh}(n) =
+  \begin{cases}
+      \mathcal{H}\bigl(\enc((L(n),))\bigr) & n \text{ is a leaf} \\
+      \mathcal{H}\bigl(\enc((L(n),\operatorname{mh}(n_{\mathrm{left}}),\operatorname{mh}(n_{\mathrm{right}})))\bigr)
+      & n \text{ is internal}
+  \end{cases}
+  \]
+  \end{algorithm}
 
-Applying the same recursion directly to a digraph fails to terminate if a directed cycle is reachable from the starting vertex. Collapsing each \emph{strongly connected component} (SCC), a maximal set of vertices that can all reach each other, into a single vertex gives an acyclic graph and solves the termination problem. It leaves open how the vertices inside a component should be compared, and more generally the question this paper studies: \emph{which equivalence relation is characterized by equality of two node hashes?} For each of our hashing schemes we define this equivalence independently of the hash function and prove that the algorithm realizes it, up to collisions of the underlying string hash (Section~\ref{sec:hash-model}). The schemes make different, explicitly stated choices about what a hash should preserve, from the structure of the entire graph to what can be observed by following edges from a node:
+For directed graphs with cycles, however, this recursion is not well founded. More fundamentally, there is no single notion of when two graph vertices should be considered the same: an application may care about their positions in the graph as a whole, their reachable structure, or only the observations made by repeatedly following outgoing edges. In this paper we study a variety of hashing schemes for different notions of node equivalence. For each hashing scheme, we define this equivalence independently of the hash function, then prove that the algorithm realizes it, up to collisions of the underlying string hash (Section~\ref{sec:hash-model}). Each scheme makes different, explicitly stated choices about what should be preserved. Our paper is structured in the following sections, each addressing a different aspect of the problem:
 
 \begin{itemize}
   \item \textbf{Global Hashing} (Section \ref{sec:global-graph-hashing}) --- for use cases where the \textit{global} structure of the digraph is of importance. Two graphs hash equally if and only if they are isomorphic, and two nodes hash equally if and only if some isomorphism of their graphs maps one onto the other; in particular, nodes in the same automorphism orbit hash equally.
   \item \textbf{Merkle Graph Hashing} (Section \ref{sec:merkle-graph-hashing}) --- for use cases where graphs are hashed recursively, or are built up over time. We hash strongly connected components individually with a component hash, then recurse over the acyclic condensation graph, and characterize precisely which nodes receive equal hashes for any component hash. With the global node hash of each component this gives an equivalence that lies strictly between rooted isomorphism and unfolding isomorphism.
-  \item \textbf{Local Hashing} (Section \ref{sec:local-graph-hashing}) --- for use cases where observers can only observe \textit{local} information by traversing from a node to a neighbor on an outgoing edge. Two nodes hash equally if and only if the (potentially infinite) trees obtained by unfolding the graph from them are isomorphic. We obtain this hash from the Merkle construction, with a canonical local component hash, applied to the quotient of the graph by unfolding isomorphism. We also give a bisimilarity variant; both run in $O((n+m)\log(n+m))$ time, plus label and hashing costs (Section~\ref{sec:cost-model}). Additionally, we show that hashing the language of vertex walks is PSPACE-hard. Local hashing has many commonalities with bisimulation and co-inductive representations of finite directed graphs \cite{bisimulation_book,coinductive_graphs}.
+  \item \textbf{Local Hashing} (Section \ref{sec:local-graph-hashing}) --- for use cases where observers can only observe \textit{local} information by traversing from a node to a neighbor on an outgoing edge. Two nodes hash equally if and only if the (potentially infinite) trees obtained by unfolding the graph from them are isomorphic. We obtain this hash from the Merkle construction, with a canonical local component hash, applied to the quotient of the graph by unfolding isomorphism. We also give a bisimilarity variant; both run in $O((n+m)\log(n+m))$ time, plus label and hashing costs (Section~\ref{sec:cost-model}). Additionally, we show that hashing the language of vertex walks is PSPACE-hard. The local hashing in this section was inspired by bisimulation and co-inductive representations of finite directed graphs. \cite{bisimulation_book,coinductive_graphs}.
   \item \textbf{Ordered Outgoing Edges} (Section \ref{sec:outgoing-ordered-edge-graphs}) --- in many practical applications the outgoing edges from a node are ordered. We use this additional structure to obtain linear-time node hashes. For strongly connected graphs, we give an algorithm for computing both a canonical order and orbit partition in near-linear time for most graphs, and quadratic time in the worst case. This algorithm can then be plugged into our Merkle hashing approach to obtain an efficient global Merkle hash. For general ordered digraphs, canonization is as hard as for graphs.
 \end{itemize}
 
 One common theme throughout this paper is reliance on conversion of graphs to \textit{canonical form}. If two graphs (or nodes within them) can be converted to a canonical form, we can serialize the canonical form and pass it through an ordinary string hashing function. We distinguish carefully between the hash of an entire graph and the hash of a specific node within a graph. Our general strategy for computing the hash of a specific node is to combine the overall graph hash with the node's position in canonical order, taking care that this position accounts for any symmetry present in the graph (two nodes may be identical modulo automorphism).
 
-\paragraph{Our contributions.}
+\subsection{Our Contributions}
 \begin{enumerate}[leftmargin=*,nosep]
   \item A general SCC-based Merkle theorem characterizing hash equality for any component hash that realizes an injective-relabeling-invariant equivalence (Theorem~\ref{thm:merkle}), together with a strict hierarchy of structural equivalences (Proposition~\ref{prop:merkle-position}).
-  \item Cross-graph comparable local hashes for unfolding isomorphism and bisimilarity (Theorems~\ref{thm:localhashcorrect} and~\ref{thm:bisimhash}), using canonical color refinement \cite{berkholz2017tight} and the Merkle hash of the unfolding quotient. Both run in $O((n+m)\log(n+m))$ time, plus label and hashing costs (Section~\ref{sec:cost-model}).
+  \item An efficient hashing scheme for unfolding isomorphism and bisimilarity (Theorems~\ref{thm:localhashcorrect} and~\ref{thm:bisimhash}) that runs in $O((n+m)\log(n+m))$ time.
+  \item A linear-time rooted hash for graphs with ordered outgoing edges. We also give an efficient canonization procedure for ordered outgoing edge strongly connected graphs (and therefore also strongly connected components). We show that canonizing ordered outgoing edges in general is GI-hard.
   \item A linear-time rooted hash for graphs with ordered outgoing edges, and SCC canonization whose work depends on the size of a smallest unfolding-equivalence class (Theorems~\ref{thm:orderedhash} and~\ref{thm:scc-ordered}), and GI-hardness of canonizing general ordered digraphs (Proposition~\ref{prop:ordered-gi}).
   \item A characterization of the local Merkle equivalence by SCC-annotated unfoldings (Proposition~\ref{prop:annotated}).
   \item PSPACE-hardness of hashing vertices by their walk languages (Proposition~\ref{prop:pspace}).
 \end{enumerate}
-The hierarchy and intended uses of these hashes are summarized in Table~\ref{tab:equivalences}. Section~\ref{sec:application} gives an implementer-oriented application to content-addressed hyperlinked pages; Section~\ref{sec:experiments} reports brute-force correctness checks and performance measurements.
 
+%The hierarchy and intended uses of these hashes are summarized in Table~\ref{tab:equivalences}. Section~\ref{sec:application} gives an implementer-oriented application to content-addressed hyperlinked pages; Section~\ref{sec:experiments} reports brute-force correctness checks and performance measurements.
 
-\begin{table*}[t]
-\centering
-\small
-\caption{Node hashing schemes and the equivalence characterized by equality of hashes in the ideal hash model. The global node hash compares nodes in their \emph{entire} graphs; the other rows use only structure reachable from the roots. The two Merkle relations retain SCC boundaries.}
-\label{tab:equivalences}
-\begin{tabular}{@{}p{0.22\textwidth}p{0.51\textwidth}p{0.20\textwidth}@{}}
-\toprule
-Scheme & Equality criterion for rooted vertices & Result \\
-\midrule
-Global node hash $\HN$ & Rooted isomorphism of the entire input graphs; within one graph, membership in the same automorphism orbit. & Theorem~\ref{thm:digraphnodehashcorrect} \\
-Global Merkle $\HMg$ & Global Merkle equivalence $\eqg$: rooted isomorphism of each SCC, with external successors matched recursively. & Corollary~\ref{cor:merkle-global} \\
-Local Merkle $\HMl$ & Local Merkle equivalence $\eql$: isomorphism of SCC-annotated unfoldings. & Proposition~\ref{prop:annotated} \\
-Local hash $\HL$ & Isomorphism of (possibly infinite) unfoldings, without SCC-boundary annotations. & Theorem~\ref{thm:localhashcorrect} \\
-Bisimulation hash $\HB$ & Bisimilarity: matching successor classes without counting duplicate bisimilar successors. & Theorem~\ref{thm:bisimhash} \\
-\bottomrule
-\end{tabular}
-\end{table*}
+%\begin{table*}[t]
+%\centering
+%\small
+%\caption{Node hashing schemes and the equivalence characterized by equality of hashes in the ideal hash model. The global node hash compares nodes in their \emph{entire} graphs; the other rows use only structure reachable from the roots. The two Merkle relations retain SCC boundaries.}
+%\label{tab:equivalences}
+%\begin{tabular}{@{}p{0.22\textwidth}p{0.51\textwidth}p{0.20\textwidth}@{}}
+%\toprule
+%Scheme & Equality criterion for rooted vertices & Result \\
+%\midrule
+%Global node hash $\HN$ & Rooted isomorphism of the entire input graphs; within one graph, membership in the same automorphism orbit. & Theorem~\ref{thm:digraphnodehashcorrect} \\
+%Global Merkle $\HMg$ & Global Merkle equivalence $\eqg$: rooted isomorphism of each SCC, with external successors matched recursively. & Corollary~\ref{cor:merkle-global} \\
+%Local Merkle $\HMl$ & Local Merkle equivalence $\eql$: isomorphism of SCC-annotated unfoldings. & Proposition~\ref{prop:annotated} \\
+%Local hash $\HL$ & Isomorphism of (possibly infinite) unfoldings, without SCC-boundary annotations. & Theorem~\ref{thm:localhashcorrect} \\
+%Bisimulation hash $\HB$ & Bisimilarity: matching successor classes without counting duplicate bisimilar successors. & Theorem~\ref{thm:bisimhash} \\
+%\bottomrule
+%\end{tabular}
+%\end{table*}
 
-For roots compared by their reachable subgraphs, rooted isomorphism implies the global Merkle equivalence, which implies the local Merkle equivalence (Table~\ref{tab:equivalences}), which in turn implies isomorphism of unfoldings and therefore bisimilarity.
-Proposition~\ref{prop:merkle-position} proves the first three implications are strict; the final one is strict because bisimulation does not count duplicated bisimilar successors. In contrast, the global node hash requires isomorphism of the \emph{entire} input graphs. For clarity, the nauty-based global node and global Merkle schemes are specified for simple digraphs; the general Merkle theorem and the local schemes also handle parallel edges. The ordered-outgoing-edge variants are treated separately in Section~\ref{sec:outgoing-ordered-edge-graphs}.
+%For roots compared by their reachable subgraphs, rooted isomorphism implies the global Merkle equivalence, which implies the local Merkle equivalence (Table~\ref{tab:equivalences}), which in turn implies isomorphism of unfoldings and therefore bisimilarity.
+%Proposition~\ref{prop:merkle-position} proves the first three implications are strict; the final one is strict because bisimulation does not count duplicated bisimilar successors. In contrast, the global node hash requires isomorphism of the \emph{entire} input graphs. For clarity, the nauty-based global node and global Merkle schemes are specified for simple digraphs; the general Merkle theorem and the local schemes also handle parallel edges. The ordered-outgoing-edge variants are treated separately in Section~\ref{sec:outgoing-ordered-edge-graphs}.
 
 \section{Preliminaries}
 \label{sec:preliminaries}
@@ -321,7 +320,7 @@ $\HG$ realizes graph isomorphism: in the ideal hash model, $\HG(G_1)=\HG(G_2)$ i
 ($\Leftarrow$) If $G_1 \iso G_2$ then $\canon(G_1)=\canon(G_2)$, so the label lists and sorted adjacency lists coincide, and so do their encodings and hashes.
 \end{proof}
 
-\paragraph{Complexity.} Since $\HG$ decides isomorphism of labeled digraphs (in the idealized model), computing it is at least as hard as graph isomorphism (GI). No polynomial-time algorithm for GI is known; the best known worst-case bound is quasipolynomial, both for isomorphism testing \cite{babai2016quasipolynomial} and for canonization \cite{babai2019canonical}. Practical canonizers such as nauty and bliss use individualization and refinement \cite{mckay2014practical,bliss}. This approach can take exponential time on constructed families \cite{neuen2018exponential}. Algorithm~\ref{alg:digraph-node-hash} also requires the orbit partition, which nauty can compute \cite{nautyuserguide}.
+\paragraph{Complexity.} Since $\HG$ decides isomorphism of labeled digraphs (in the idealized model), computing it is at least as hard as graph isomorphism (GI). No polynomial-time algorithm for GI is known; the best known worst-case bound is quasipolynomial, both for isomorphism testing \cite{babai2016quasipolynomial} and for canonization \cite{babai2019canonical}. Our code implementation for this paper uses the nauty \cite{nauty,mckay2014practical} canonizer, which also computes an orbit partition \cite{nautyuserguide}.
 
 \begin{algorithm}[t]
     \caption{Global Digraph Node Hash}\label{alg:digraph-node-hash}
@@ -335,7 +334,7 @@ $\HG$ realizes graph isomorphism: in the ideal hash model, $\HG(G_1)=\HG(G_2)$ i
     \end{algorithmic}
 \end{algorithm}
 
-The algorithm for hashing nodes builds on the algorithm for hashing graphs. First, the graph is canonized and the hash of the canonical graph is computed using Algorithm \ref{digraphhash}. Then we compute the \emph{orbit index} of the input vertex: the smallest canonical index in the orbit of $\rho(v)$ in the canonical graph $\canon(G)$. (Equivalently, it is $\min\{\rho(u) \mid u \in \Orb(G,v)\}$, since $\rho$ maps orbits of $G$ onto orbits of $\canon(G)$.) The orbit index and the graph hash are then combined and passed through a string hashing function. Algorithm \ref{alg:digraph-node-hash} gives an implementation of this approach. The orbit index does not depend on which canonical labeling $\rho\circ\sigma$, $\sigma\in\Aut(G)$, the canonizer happens to return, since $\rho(\sigma(v))$ lies in the same orbit of $\canon(G)$ as $\rho(v)$.
+The algorithm for hashing nodes builds on the algorithm for hashing graphs. First, the graph is canonized and the hash of the canonical graph is computed using Algorithm \ref{digraphhash}. Then we compute the \emph{orbit index} of the input vertex: the smallest canonical index in the orbit of $\rho(v)$ in the canonical graph $\canon(G)$. The orbit index and the graph hash are then combined and passed through a string hashing function. Algorithm \ref{alg:digraph-node-hash} gives an implementation of this approach. The orbit index does not depend on which canonical labeling $\rho\circ\sigma$, $\sigma\in\Aut(G)$, the canonizer happens to return, since $\rho(\sigma(v))$ lies in the same orbit of $\canon(G)$ as $\rho(v)$.
 
 \begin{theorem}[Correctness of the global node hash]
 \label{thm:digraphnodehashcorrect}
@@ -355,7 +354,9 @@ Let $\rho_1,\rho_2$ be the canonical labelings of $G_1,G_2$.
 
 For applications where graphs are built up over time, a recursive approach similar to Merkle-tree hashing is highly beneficial. We now construct such an algorithm, which recurses over the condensation graph. The condensation is acyclic, so the recursion is well founded. The construction is parameterized by a \emph{component hash}, which hashes the nodes of a single strongly connected graph. With the global node hash of Section~\ref{sec:global-graph-hashing} it gives the global Merkle hash of this section. With the local component hash of Section~\ref{sec:local-graph-hashing} it gives the local Merkle hash, and, applied to the unfolding quotient, the local hash itself.
 
-To compute the hash of each node, we process the strongly connected components in reverse topological order, so that every edge leaving a component points to nodes that have already been hashed. Each node $x$ of the component is relabeled by combining its label with the multiset $X(x)$ of the hashes of its external targets, counted with multiplicity. The new label $L'(x)=(L(x),X(x))$ is kept as a pair rather than hashed. When the component hash serializes a canonical form of the component or its quotient, that record retains the labels and external hashes of the serialized vertices. Section~\ref{sec:application} uses these records to recover page text and links. The labels $L'$ are structured values rather than strings. This is harmless, because the component hashes of Sections~\ref{sec:global-graph-hashing}, \ref{sec:local-graph-hashing} and~\ref{sec:outgoing-ordered-edge-graphs} use labels only through equality, sorting and the injective serialization $\enc$ function. Finally the relabeled component, restricted to its internal edges, is hashed with the component hash. Algorithm~\ref{alg:merklegraphhash} gives the pseudo-code; each component is processed once. Section~\ref{sec:local-graph-hashing} also uses a \emph{set variant}, in which $X(x)$ is the set rather than the multiset of external hashes, and Section~\ref{sec:outgoing-ordered-edge-graphs} adapts the algorithm to ordered graphs.
+To compute the hash of each node, we process the strongly connected components in reverse topological order, so that every edge leaving a component points to nodes that have already been hashed. Each node $x$ of the component is relabeled by combining its label with the multiset $X(x)$ of the hashes of its external targets, counted with multiplicity. The new label $L'(x)=(L(x),X(x))$ is kept as a pair rather than hashed. When the component hash serializes a canonical form of the component or its quotient, that record retains the labels and external hashes of the serialized vertices. Section~\ref{sec:application} uses these records to recover page text and links. Finally, the relabeled component, restricted to its internal edges, is hashed with the component hash.
+
+Algorithm~\ref{alg:merklegraphhash} gives the pseudo-code for this approach. Section~\ref{sec:local-graph-hashing} also uses a \emph{set variant}, in which $X(x)$ is the set rather than the multiset of external hashes, and Section~\ref{sec:outgoing-ordered-edge-graphs} adapts the algorithm to ordered graphs.
 
 \begin{algorithm}
     \caption{Merkle Graph Node Hashing}\label{alg:merklegraphhash}
@@ -435,7 +436,7 @@ Spelled out, $u\eqg v$ if and only if there is a bijection $\phi:\Scc(u)\to \Scc
 \section{Local Graph Hashing}
 \label{sec:local-graph-hashing}
 
-\begin{figure*}[!t]
+\begin{figure*}[!b]
 \centering
 \begin{tikzpicture}[
   x=0.85cm, y=0.85cm,
@@ -735,11 +736,11 @@ Membership. Construct an NFA with one accepting state for each vertex and a fres
 Hardness: we reduce from equivalence of NFAs in which all states are final, which is PSPACE-complete over alphabets of size at least two \cite{kao2009nfas}. Let $M=(P,\Sigma,\delta,p_0,P)$ be such an NFA without $\varepsilon$-moves. Build a vertex-labeled graph with a root $r$ labeled by a fresh letter $\#$ and one vertex $t$ labeled $a$ for each transition $t=(p,a,q)\in\delta$. Add edges $r \to t$ for every transition leaving $p_0$, and $t \to t'$ whenever $t=(p,a,q)$ and $t'$ leaves $q$. Walks from $r$ correspond exactly to runs of $M$ from $p_0$, and every run is accepting, so $\text{Lang}(r) = \{\#w \mid w\in L(M)\}$. The empty run contributes the word $\#$, spelled by the walk that stays at $r$. The graph has $O(|\delta|^2)$ edges. Taking the disjoint union of the graphs for two such NFAs $M_1,M_2$, with the same fresh letter $\#$, gives roots with equal languages if and only if $L(M_1)=L(M_2)$. The final statement follows because $h$ would decide the problem in polynomial time.
 \end{proof}
 
-\paragraph{Bisimulation.} Nodes $a$ and $b$ (possibly in different graphs) are \emph{bisimilar} if they are related by the largest relation $\mathcal{R}$ such that $a\mathcal{R}b$ implies: (a) $L(a)=L(b)$; (b) for every edge $a\to a'$ there is an edge $b\to b'$ with $a'\mathcal{R}b'$; and (c) for every edge $b\to b'$ there is an edge $a\to a'$ with $a'\mathcal{R}b'$ \cite{bisimulation_book}. The existential quantifiers, in place of a bijection between successors, mean that bisimulation ignores duplicated bisimilar successors: bisimilar nodes may have different out-degrees. Unfolding isomorphism is the counting analogue of bisimilarity and implies it.
+\paragraph{Bisimulation.} Nodes $a$ and $b$ are \emph{bisimilar} if they are related by the largest relation $\mathcal{R}$ such that $a\mathcal{R}b$ implies: (a) $L(a)=L(b)$; (b) for every edge $a\to a'$ there is an edge $b\to b'$ with $a'\mathcal{R}b'$; and (c) for every edge $b\to b'$ there is an edge $a\to a'$ with $a'\mathcal{R}b'$ \cite{bisimulation_book}. The existential quantifiers, in place of a bijection between successors, mean that bisimulation ignores duplicated bisimilar successors: bisimilar nodes may have different out-degrees. Unfolding isomorphism is the counting analogue of bisimilarity and implies it.
 
-A partition of $V$ is \emph{bisimulation-stable} if the nodes in each block have equal labels and, for any two blocks $B$ and $B'$, either every node of $B$ has a successor in $B'$ or none has. The bisimilarity classes form the coarsest bisimulation-stable partition: by clauses (b) and (c) bisimilar nodes have successors in the same classes, and conversely, the relation of lying in the same block of a bisimulation-stable partition is a bisimulation. The relational coarsest partition algorithm of Paige and Tarjan \cite{paige1987three} computes these classes in $O((n+m)\log n)$ time, see also \cite{kanellakis1990ccs}. The \emph{bisimulation quotient} has the classes as vertices, with the labels of their members, and an edge $A\to B$ if and only if some, equivalently every, node of $A$ has a successor in $B$. The pairs $(u,[u])$ form a bisimulation, so every node is bisimilar to its class, and by transitivity distinct vertices of a bisimulation quotient are not bisimilar.
+A partition of $V$ is \emph{bisimulation-stable} if the nodes in each block have equal labels and, for any two blocks $B$ and $B'$, either every node of $B$ has a successor in $B'$ or none has. The bisimilarity classes form the coarsest bisimulation-stable partition: by clauses (b) and (c) bisimilar nodes have successors in the same classes, and conversely, the relation of lying in the same block of a bisimulation-stable partition is a bisimulation. The relational coarsest partition algorithm of Paige and Tarjan \cite{paige1987three} computes these classes in $O((n+m)\log n)$ time. The \emph{bisimulation quotient} has the classes as vertices, with the labels of their members, and an edge $A\to B$ if and only if some, equivalently every, node of $A$ has a successor in $B$. The pairs $(u,[u])$ form a bisimulation, so every node is bisimilar to its class, and by transitivity distinct vertices of a bisimulation quotient are not bisimilar.
 
-The \emph{bisimulation hash} $\HB$ is Algorithm~\ref{alg:local-node-hash} with three changes, which apply to Algorithm~\ref{alg:local-component-hash} as well. The classes are the bisimilarity classes, and the quotients are bisimulation quotients. Algorithm~\ref{alg:merklegraphhash} is used in its set variant, in which the external hashes $X(x)$ form a set rather than a multiset. And the edges are serialized without multiplicities. The canonical order $\kappa$ is still computed by the canonical color refinement of Section~\ref{sec:canonical-refinement}: unfolding isomorphism implies bisimilarity, so no two vertices of a bisimulation quotient have isomorphic unfoldings, and its coarsest stable partition is discrete.
+The \emph{bisimulation hash} $\HB$ is Algorithm~\ref{alg:local-node-hash} with three changes, which apply to Algorithm~\ref{alg:local-component-hash} as well. The classes are the bisimilarity classes, and the quotients are bisimulation quotients. Algorithm~\ref{alg:merklegraphhash} is used in its set variant, in which the external hashes $X(x)$ form a set rather than a multiset, and edges are serialized without multiplicities. The canonical order $\kappa$ is still computed by the canonical color refinement of Section~\ref{sec:canonical-refinement}: unfolding isomorphism implies bisimilarity, so no two vertices of a bisimulation quotient have isomorphic unfoldings, and its coarsest stable partition is discrete.
 
 \begin{theorem}
 \label{thm:bisimhash}
