@@ -375,12 +375,22 @@ A \emph{component equivalence} is an equivalence relation $\sim$ on pairs $(S,x)
 \]
 Here $f(S)$ replaces each vertex label $\ell$ by $f(\ell)$. A component hash \emph{realizes} $\sim$ if, in the ideal hash model, $\textproc{comp\_hash}(S_1)[x_1]=\textproc{comp\_hash}(S_2)[x_2]$ if and only if $(S_1,x_1)\sim(S_2,x_2)$.
 
-The \emph{Merkle equivalence} $\approx$ of $\sim$ is defined simultaneously across all finite labeled multidigraphs by induction on SCC height. At stage $h\geq 0$, assume $\approx_{h-1}$ is defined on vertices of height at most $h-1$ (the set is empty when $h=0$). For every vertex $x$ of height at most $h$, each external successor has height less than $h$. Let $X_h(x)$ be the multiset of the $\approx_{h-1}$-classes of its external successors, counted with multiplicity; it is empty when $h=0$. Let $C_h(x)$ be the sub-multigraph induced on $\Scc(x)$ with vertex labels $L_h(y)=(L(y),X_h(y))$. For vertices $u,v$ of height at most $h$, define
+The \emph{Merkle equivalence} $\approx$ of $\sim$ is first defined on a finite family $\mathfrak{F}$ of finite labeled multidigraphs, by induction on SCC height. All vertices below are vertices of graphs in $\mathfrak{F}$, so every class is a finite set, which we use as a label symbol. At stage $h\geq 0$, assume $\approx_{h-1}$ is defined on vertices of height at most $h-1$ (the set is empty when $h=0$). For every vertex $x$ of height at most $h$, each external successor has height less than $h$. Let $X_h(x)$ be the multiset of the $\approx_{h-1}$-classes of its external successors, counted with multiplicity; it is empty when $h=0$. Let $C_h(x)$ be the sub-multigraph induced on $\Scc(x)$ with vertex labels $L_h(y)=(L(y),X_h(y))$. For vertices $u,v$ of height at most $h$, define
 \[
 u\approx_h v \iff (C_h(u),u)\sim(C_h(v),v).
 \]
-Each $\approx_h$ is an equivalence relation. Its restriction to vertices of height at most $h-1$ is $\approx_{h-1}$: on those components, the external-class symbols are changed only by a common injective renaming, under which $\sim$ is invariant. Consequently the relations $\approx_h$ are compatible and together define $\approx$ for arbitrary finite graphs. We use $X^{\approx}(x)$ and $C^{\approx}(x)$ for the external-class multiset and relabeled component obtained at stage $\hgt(x)$ (equivalently, at any later stage, up to an injective renaming of class symbols). We write $\eqg$ for the Merkle equivalence of rooted isomorphism.
+Each $\approx_h$ is an equivalence relation, since $\sim$ is. By Lemma~\ref{lem:merkle-well-defined} below, the relations $\approx_h$ agree where they are both defined and do not depend on the family $\mathfrak{F}$. For vertices $u$ and $v$ of finite labeled multidigraphs we therefore write $u\approx v$ if $u\approx_h v$, with $h=\max(\hgt(u),\hgt(v))$, in some, equivalently every, finite family containing the graphs of $u$ and $v$. We use $X^{\approx}(x)$ and $C^{\approx}(x)$ for the external-class multiset and relabeled component obtained at stage $\hgt(x)$ (equivalently, at any later stage, up to an injective renaming of class symbols). We write $\eqg$ for the Merkle equivalence of rooted isomorphism.
 \end{defn}
+
+\begin{lemma}
+\label{lem:merkle-well-defined}
+\textup{(a)} For every $h\geq 1$, the restriction of $\approx_h$ to vertices of height at most $h-1$ is $\approx_{h-1}$. \textup{(b)} If $\mathfrak{F}\subseteq\mathfrak{F}'$, then for every $h$, the relation $\approx_h$ defined on $\mathfrak{F}'$, restricted to vertices of graphs in $\mathfrak{F}$, is the relation $\approx_h$ defined on $\mathfrak{F}$.
+\end{lemma}
+\begin{proof}
+(a) By induction on $h$. For $h=1$, vertices of height $0$ have no external successors, so $C_1$ and $C_0$ agree on them. Let $h\geq 2$ and assume the claim for $h-1$: two vertices of height at most $h-2$ are $\approx_{h-1}$-equivalent exactly when they are $\approx_{h-2}$-equivalent. Hence sending each $\approx_{h-2}$-class to the $\approx_{h-1}$-class containing it is a well-defined injective map $r$. The external successors of a vertex $x$ of height at most $h-1$ have height at most $h-2$, so $X_h(x)$ is obtained from $X_{h-1}(x)$ by applying $r$ elementwise. Thus, on every component of height at most $h-1$, $C_h$ arises from $C_{h-1}$ by the common injective relabeling $(\ell,X)\mapsto(\ell,r(X))$. Since $\sim$ is preserved and reflected by common injective relabeling, $u\approx_h v$ if and only if $u\approx_{h-1}v$ for all $u,v$ of height at most $h-1$.
+
+(b) By induction on $h$. For $h=0$ the external multisets are empty in both families. For $h\geq 1$, the induction hypothesis makes the map sending each $\approx_{h-1}$-class of $\mathfrak{F}$ to the $\approx_{h-1}$-class of $\mathfrak{F}'$ containing it well defined and injective. The components $C_h$ in the two families therefore differ by a common injective relabeling, and $\sim$ is invariant under it.
+\end{proof}
 
 Rooted isomorphism and isomorphism of unfoldings (Section~\ref{sec:local-graph-hashing}) are component equivalences.
 
@@ -395,7 +405,7 @@ For a concrete string hash $\mathcal{H}$, suppose additionally that \textproc{co
 Then the Merkle hash realizes $\approx$ in the sense of Definition~\ref{def:correct}.
 \end{theorem}
 \begin{proof}
-First work in the ideal hash model. Consider any two input graphs, with computed hashes $h_1,h_2$. We induct on $h=\max(\hgt(u),\hgt(v))$, establishing the claim for every pair at that height. When $h=0$ there are no external successors, so the labels passed to the component hash are exactly the component labels used to define $\approx_0$.
+First work in the ideal hash model. Consider any two input graphs $G_1,G_2$, with computed hashes $h_1,h_2$, and define the relations $\approx_h$ on the family $\mathfrak{F}=\{G_1,G_2\}$. We induct on $h=\max(\hgt(u),\hgt(v))$, establishing the claim for every pair at that height. When $h=0$ there are no external successors, so the labels passed to the component hash are exactly the component labels used to define $\approx_0$.
 
 For $h>0$, the induction hypothesis applies to all pairs of vertices of height below $h$ in the two inputs, including pairs from the same input. Hence the map from an $\approx_{h-1}$-class of external successors to their common computed hash is well defined and injective on the classes represented in the two inputs. Crucially, this is \emph{one map shared across both graphs}, not a separately chosen map for each input.
 
