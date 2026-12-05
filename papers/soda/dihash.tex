@@ -177,29 +177,6 @@ One common theme throughout this paper is reliance on conversion of graphs to \t
   \item \textbf{Implementation, verification, and application.} We provide the open-source dihash library implementing all schemes, validate them against brute-force equivalence checks across over $600{,}000$ node pairs with zero disagreements, benchmark scaling up to $64{,}000$ vertices (Section~\ref{sec:experiments}), and sketch a content-addressed hyperlinked website architecture built on ordered local Merkle hashing (Section~\ref{sec:application}).
 \end{enumerate}
 
-%The hierarchy and intended uses of these hashes are summarized in Table~\ref{tab:equivalences}. Section~\ref{sec:application} gives an implementer-oriented application to content-addressed hyperlinked pages; Section~\ref{sec:experiments} reports brute-force correctness checks and performance measurements.
-
-%\begin{table*}[t]
-%\centering
-%\small
-%\caption{Node hashing schemes and the equivalence characterized by equality of hashes in the ideal hash model. The global node hash compares nodes in their \emph{entire} graphs; the other rows use only structure reachable from the roots. The two Merkle relations retain SCC boundaries.}
-%\label{tab:equivalences}
-%\begin{tabular}{@{}p{0.22\textwidth}p{0.51\textwidth}p{0.20\textwidth}@{}}
-%\toprule
-%Scheme & Equality criterion for rooted vertices & Result \\
-%\midrule
-%Global node hash $\HN$ & Rooted isomorphism of the entire input graphs; within one graph, membership in the same automorphism orbit. & Theorem~\ref{thm:digraphnodehashcorrect} \\
-%Global Merkle $\HMg$ & Global Merkle equivalence $\eqg$: rooted isomorphism of each SCC, with external successors matched recursively. & Corollary~\ref{cor:merkle-global} \\
-%Local Merkle $\HMl$ & Local Merkle equivalence $\eql$: isomorphism of SCC-annotated unfoldings. & Proposition~\ref{prop:annotated} \\
-%Local hash $\HL$ & Isomorphism of (possibly infinite) unfoldings, without SCC-boundary annotations. & Theorem~\ref{thm:localhashcorrect} \\
-%Bisimulation hash $\HB$ & Bisimilarity: matching successor classes without counting duplicate bisimilar successors. & Theorem~\ref{thm:bisimhash} \\
-%\bottomrule
-%\end{tabular}
-%\end{table*}
-
-%For roots compared by their reachable subgraphs, rooted isomorphism implies the global Merkle equivalence, which implies the local Merkle equivalence (Table~\ref{tab:equivalences}), which in turn implies isomorphism of unfoldings and therefore bisimilarity.
-%Proposition~\ref{prop:merkle-position} proves the first three implications are strict; the final one is strict because bisimulation does not count duplicated bisimilar successors. In contrast, the global node hash requires isomorphism of the \emph{entire} input graphs. For clarity, the nauty-based global node and global Merkle schemes are specified for simple digraphs; the general Merkle theorem and the local schemes also handle parallel edges. The ordered-outgoing-edge variants are treated separately in Section~\ref{sec:outgoing-ordered-edge-graphs}.
-
 \section{Preliminaries}
 \label{sec:preliminaries}
 
@@ -398,8 +375,6 @@ Each $\approx_h$ is an equivalence relation. Its restriction to vertices of heig
 \end{defn}
 
 Rooted isomorphism and isomorphism of unfoldings (Section~\ref{sec:local-graph-hashing}) are component equivalences.
-% Equal heights of Merkle-equivalent vertices: not used elsewhere in the paper.
-% For both, we show by induction on $h=\max(\hgt(u),\hgt(v))$ that $u\approx v$ implies equal heights. The case $h=0$ is immediate. For $h>0$, compare the two decorated components at the common stage $h$. The witness for $(C_h(u),u)\sim(C_h(v),v)$ ensures that each vertex label in either component occurs in the other; for unfolding isomorphism, this follows by matching walks from the roots, since every vertex of a strongly connected component is reachable from its root. Thus the two components have the same set of external $\approx_{h-1}$-classes. If this set is empty, both heights are zero. Otherwise, each external successor on either side matches a successor on the other side in the same class. Such pairs have equal heights by induction, since both heights are below $h$ and $\approx_{h-1}$ agrees with $\approx$ there. Each component's height is one plus the maximum height of its external successors, so the heights agree.
 
 \begin{theorem}[Correctness of the Merkle hashes]
 \label{thm:merkle}
@@ -517,7 +492,6 @@ In comparison to the global hashing strategy which depends on the global structu
 
 \subsection{Unfoldings.}
 \begin{defn}[Unfolding]
-%Let $G=(V,\mu,L)$ be a labeled multidigraph and $u\in V$. The \emph{unfolding} $\Unf(G,u)$ is the rooted, labeled, unordered tree whose nodes are the walks $w = (w_0, e_1, w_1, \dots, e_k, w_k)$ with $w_0 = u$, where $e_j \in \{1,\dots,\mu(w_{j-1},w_j)\}$ distinguishes parallel edges. The root is the walk $(u)$ of length $0$, the parent of a walk of length $k\ge 1$ is obtained by deleting its last step, and the label of $w$ is $L(w_k)$. The \emph{truncation} $\Unf_k(G,u)$ is the subtree of walks of length at most $k$.
 Let $G=(V,\mu,L)$ be a labeled multidigraph and $u\in V$. The \emph{unfolding} $\Unf(G,u)$ is the rooted, labeled, unordered tree defined as follows. The nodes of $\Unf(G,u)$ are the walks in $G$ starting at $u$, i.e.\ sequences $w = (x_0, e_1, x_1, \dots, e_k, x_k)$ of vertices $x_j \in V$ of $G$ with $x_0 = u$ and $e_j \in \{1,\dots,\mu(x_{j-1},x_j)\}$ selecting one of the parallel edges from $x_{j-1}$ to $x_j$. Each walk, taken as a whole, is one tree node; the same vertex of $G$ can therefore occur in many tree nodes. The root is the walk $(u)$ of length $0$, the parent of a walk of length $k\ge 1$ is obtained by deleting its last step $(e_k, x_k)$, and the label of $w$ is $L(x_k)$, the label of the vertex at which the walk ends. The \emph{truncation} $\Unf_k(G,u)$ is the subtree of walks of length at most $k$.
 \end{defn}
 
@@ -558,8 +532,6 @@ i.e.\ the number of edges from a single representative of $A$ into $B$.
 \end{defn}
 
 This is \emph{not} the naive quotient that creates one edge $[u]\to[v]$ for every edge $(u,v)$ of $G$: that construction multiplies multiplicities by class sizes and does not preserve unfoldings. We call a labeled multidigraph \emph{reduced} if distinct vertices have non-isomorphic unfoldings.
-
-%The quotient is a minimum base for a label-preserving \emph{opfibration}. Boldi and Vigna's fibrations uniquely lift a base arc at a vertex above its target \cite{boldi2002fibrations}. Here the lift is at a vertex above the source. In fact, for each $u$ in a class $A$ and each class $B$, the arcs from $u$ into $B$ can be put in bijection with the $\mu_Q(A,B)$ arcs from $A$ to $B$. Choosing these bijections extends the quotient map to an opfibration. Conversely, the fibers of any surjective label-preserving opfibration form a stable partition by the same outgoing-arc counts. The coarsest stable partition therefore gives a base with the fewest vertices. Reversing all arcs gives the fibration convention of Boldi and Vigna.
 
 \begin{lemma}
 \label{lem:quotient}
@@ -773,19 +745,12 @@ Replace each transition $p\xrightarrow{a}q$ by a path $p\to t\to q$ through a fr
 \label{sec:local-prior-work}
 Refinement by counting edges is color refinement, the 1-dimensional Weisfeiler--Leman algorithm \cite{weisfeiler1968reduction}, applied along outgoing edges; the Weisfeiler--Lehman subtree kernels \cite{Shervashidze2011-dt,fast_subtree_kernels_on_graphs} hash the colors of its rounds. Partition refinement for automata goes back to Hopcroft's DFA minimization algorithm \cite{hopcraft, hopcraft-redescribe}. The canonical color refinement of Berkholz, Bonsma and Grohe \cite{berkholz2017tight}, which we use, computes colorings that are preserved by isomorphisms of the whole graph; colors of nodes in non-isomorphic graphs cannot be compared, which is what the recursion over the components of the quotient achieves. Unfoldings of ordered graphs are regular trees, and unique, maximally shared representations and canonical forms of regular trees and of recursive types have been computed with Hopcroft's algorithm \cite{mauborgne2000incremental,considine2000efficient,gauthier2004numbering}; the ordered variant of Section~\ref{sec:outgoing-ordered-edge-graphs} is closely related to these.
 
-%For an unlabeled simple undirected graph, replacing each edge by opposite arcs gives the all-walk unfolding, corresponding to an anonymous-network view with port labels omitted \cite{yamashita1996anonymous,krebs2015universal}. The ordinary universal cover uses only non-backtracking walks \cite{norris1995universal,krebs2015universal}. For example, the universal cover of a single undirected edge is that edge, whereas the all-walk unfolding from either endpoint is an infinite ray. The two rooted isomorphism tests define the same equivalence on input vertices. By Lemma~\ref{lem:stable}, the all-walk test is equality of stable color-refinement classes, and the universal-cover test is characterized by the same classes through the correspondence between finite cover truncations and refinement rounds \cite[Lemmas~2.6--2.7]{krebs2015universal}. For roots from different graphs, refine their disjoint union.
-
 \section{Outgoing Ordered Edge Graphs}
 \label{sec:outgoing-ordered-edge-graphs}
 
 In many applications---such as links on a web page, fields of a record, or arguments of a function call---the outgoing edges of each vertex are ordered. Inspired by the Scott graph canonization algorithm of Bloyet, Marteau, and Fr\'enod~\cite{scott}, we exploit this ordering: a depth-first search from any root visits reachable vertices in a structurally determined order, giving simpler and faster hashes.
 
 \paragraph{Model.} An \emph{ordered labeled digraph} assigns to each vertex $u$ a label $L(u)$ and a finite \emph{out-sequence} $s(u)=(s_1(u),\dots,s_{d(u)}(u))$ of successors, where position $k$ is the $k$-th \emph{port} of $u$ and repeated entries are allowed. Forgetting port order recovers the multiset $\Succ(u)$ of Section~\ref{sec:preliminaries}. An \emph{ordered isomorphism} $\phi:G_1\to G_2$ is a label-preserving bijection satisfying $s(\phi(u)) = (\phi(s_1(u)),\dots,\phi(s_{d(u)}(u)))$ for all $u$; ordered automorphisms, orbits, and rooted ordered isomorphisms are defined analogously. We write $G[\Reach(n)]$ for the ordered subgraph induced on $\Reach(n)$.
-
-%\begin{exmp}[Edge order must be serialized]
-%\label{ex:ordered}
-%Sorting the relabeled adjacency list, as an earlier version of this algorithm did, loses the port order, and the depth-first numbering does not always recover it because edges to already-visited nodes do not affect the numbering. Take $s(r)=(x,y)$, $s(y)=()$, and either $s(x)=(y,r)$ or $s(x)=(r,y)$. In both graphs the search from $r$ numbers $r,x,y$ as $0,1,2$, and the sorted edge set is $\{(0,1),(0,2),(1,0),(1,2)\}$ in both cases, even though the two graphs are not ordered-isomorphic.
-%\end{exmp}
 
 \begin{algorithm}[H]
     \caption{Node Hash --- Outgoing Ordered Edges}
