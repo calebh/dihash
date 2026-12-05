@@ -397,7 +397,9 @@ u\approx_h v \iff (C_h(u),u)\sim(C_h(v),v).
 Each $\approx_h$ is an equivalence relation. Its restriction to vertices of height at most $h-1$ is $\approx_{h-1}$: on those components, the external-class symbols are changed only by a common injective renaming, under which $\sim$ is invariant. Consequently the relations $\approx_h$ are compatible and together define $\approx$ for arbitrary finite graphs. We use $X^{\approx}(x)$ and $C^{\approx}(x)$ for the external-class multiset and relabeled component obtained at stage $\hgt(x)$ (equivalently, at any later stage, up to an injective renaming of class symbols). We write $\eqg$ for the Merkle equivalence of rooted isomorphism.
 \end{defn}
 
-Rooted isomorphism and isomorphism of unfoldings (Section~\ref{sec:local-graph-hashing}) are component equivalences. For both, we show by induction on $h=\max(\hgt(u),\hgt(v))$ that $u\approx v$ implies equal heights. The case $h=0$ is immediate. For $h>0$, compare the two decorated components at the common stage $h$. The witness for $(C_h(u),u)\sim(C_h(v),v)$ ensures that each vertex label in either component occurs in the other; for unfolding isomorphism, this follows by matching walks from the roots, since every vertex of a strongly connected component is reachable from its root. Thus the two components have the same set of external $\approx_{h-1}$-classes. If this set is empty, both heights are zero. Otherwise, each external successor on either side matches a successor on the other side in the same class. Such pairs have equal heights by induction, since both heights are below $h$ and $\approx_{h-1}$ agrees with $\approx$ there. Each component's height is one plus the maximum height of its external successors, so the heights agree.
+Rooted isomorphism and isomorphism of unfoldings (Section~\ref{sec:local-graph-hashing}) are component equivalences.
+% Equal heights of Merkle-equivalent vertices: not used elsewhere in the paper.
+% For both, we show by induction on $h=\max(\hgt(u),\hgt(v))$ that $u\approx v$ implies equal heights. The case $h=0$ is immediate. For $h>0$, compare the two decorated components at the common stage $h$. The witness for $(C_h(u),u)\sim(C_h(v),v)$ ensures that each vertex label in either component occurs in the other; for unfolding isomorphism, this follows by matching walks from the roots, since every vertex of a strongly connected component is reachable from its root. Thus the two components have the same set of external $\approx_{h-1}$-classes. If this set is empty, both heights are zero. Otherwise, each external successor on either side matches a successor on the other side in the same class. Such pairs have equal heights by induction, since both heights are below $h$ and $\approx_{h-1}$ agrees with $\approx$ there. Each component's height is one plus the maximum height of its external successors, so the heights agree.
 
 \begin{theorem}[Correctness of the Merkle hashes]
 \label{thm:merkle}
@@ -680,7 +682,7 @@ For strictness, all nodes in the following examples carry the same label.
 
 \begin{remark}[Hashing on the original graph and on the quotient]
 \label{rem:compositional}
-In the third example of Proposition~\ref{prop:merkle-position}, the global and local Merkle hashes distinguish $v$ from $w$ in the ideal model because the edge from $v$ leaves its SCC and the self-loop of $w$ stays within its SCC. A scheme that computes $h(v)=F(L,\mset{h(w)})$ and identifies $v$ with $w$ would require $h(w)$ to be a fixed point of $y\mapsto F(L,\mset{y})$. This equation is a necessary condition for such a scheme. The local hash of Section~\ref{sec:all-nodes} realizes plain unfolding isomorphism by applying the Merkle recursion to the condensation of the unfolding quotient, where $v$ and $w$ are the same vertex.
+In the third example of Proposition~\ref{prop:merkle-position}, the global and local Merkle hashes distinguish $v$ from $w$ in the ideal model because the edge from $v$ leaves its SCC and the self-loop of $w$ stays within its SCC. The local hash of Section~\ref{sec:all-nodes} realizes plain unfolding isomorphism by applying the Merkle recursion to the condensation of the unfolding quotient, where $v$ and $w$ are the same vertex.
 \end{remark}
 
 The global variant retains the full structure inside each cycle; it suits applications that must distinguish, for example, a single self-referencing node from a cycle of identical nodes. The local variant retains only what can be observed by following edges, together with whether each edge leaves its component. It runs in $O((n+m)\log(n+m))$ time in every case, plus label and hashing costs, while the global variant can be much slower (Section~\ref{sec:experiments}), it merges nodes that no traversal can tell apart, and it is the variant used in Section~\ref{sec:application}.
@@ -703,10 +705,10 @@ If a graph is not strongly connected, the canonical order of its whole quotient 
 
 \begin{cor}
 \label{cor:quotient-merkle}
-For vertices $A$ and $B$ of unfolding quotients $Q_1$ and $Q_2$, the following are equivalent: $A\equiv B$; $A\eqg B$; and $A\eql B$. In particular, $\HMl(Q)$ realizes unfolding isomorphism, and so does $\HMg(Q)$ if $Q$ has no parallel edges.
+For vertices $A$ and $B$ of unfolding quotients $Q_1$ and $Q_2$, the following are equivalent: $A\equiv B$; $A\eqg B$; and $A\eql B$. In particular, $\HMl(Q)$ realizes unfolding isomorphism.
 \end{cor}
 \begin{proof}
-If $A\equiv B$, Lemmas~\ref{lem:quotient} and~\ref{lem:reduced-iso} give an isomorphism between the sub-multigraphs induced on $\Reach(A)$ and $\Reach(B)$ that maps $A$ to $B$, so $A\eqg B$ and $A\eql B$ by Proposition~\ref{prop:merkle-position}. Conversely, $A\eqg B$ implies $A\eql B$, which implies $A\equiv B$ by the same proposition. The last statement follows from Corollaries~\ref{cor:merkle-global} and~\ref{cor:merkle-local}.
+If $A\equiv B$, Lemmas~\ref{lem:quotient} and~\ref{lem:reduced-iso} give an isomorphism between the sub-multigraphs induced on $\Reach(A)$ and $\Reach(B)$ that maps $A$ to $B$, so $A\eqg B$ and $A\eql B$ by Proposition~\ref{prop:merkle-position}. Conversely, $A\eqg B$ implies $A\eql B$, which implies $A\equiv B$ by the same proposition. The last statement follows from Corollary~\ref{cor:merkle-local}.
 \end{proof}
 
 \begin{theorem}[Correctness of the local hash]
@@ -759,7 +761,7 @@ By Corollary~\ref{cor:merkle-local}, in the ideal hash model $\HMl(Q_1)[A]=\HMl(
 
 \begin{cor}[Action-labeled transition systems]
 \label{cor:action-bisimhash}
-Finite transition systems with $n$ states and $m$ action-labeled transitions admit hashes for all states that realize strong bisimilarity, including across systems. The structural running time is $O((n+m)\log(n+m))$, plus label and hashing costs.
+Finite transition systems with $n$ states and $m$ action-labeled transitions admit hashes for all states that realize strong bisimilarity, including across systems, in $O((n+m)\log(n+m))$ time, plus label and hashing costs.
 \end{cor}
 \begin{proof}
 Replace each transition $p\xrightarrow{a}q$ by a path $p\to t\to q$ through a fresh vertex $t$ with label $(\textsf{action},a)$. Give each original state $p$ label $(\textsf{state},L(p))$, using a common observation when the states carry no labels. A strong bisimulation on the original systems extends to the expanded graphs by relating intermediate vertices with equal action labels and related targets. Conversely, a bisimulation on the expanded graphs restricts to a strong bisimulation on the original states. A match for the first edge of an expanded transition must have the same action label, and a match for the second edge must relate the original targets. Both directions of transition matching follow in this way. The expanded graph has $n+m$ vertices and $2m$ edges, so Theorem~\ref{thm:bisimhash} gives the claimed bound.
@@ -846,7 +848,7 @@ In practice, the classes of $\equiv$ can be computed directly as the minimal aut
 For strongly connected ordered digraphs (in the ideal hash model), Algorithm~\ref{alg:scc-outgoing-edges} satisfies:
 \begin{enumerate}[label=(\alph*),leftmargin=*,nosep]
   \item $\canon(G_1)=\canon(G_2)$ if and only if $G_1\iso G_2$, with $\rho$ an isomorphism onto $\canon(G)$;
-  \item every ordered automorphism of $G$ is determined by the image of a single vertex (so $|\Aut(G)|\le n$ and all orbits have equal size), and Step~3 computes $\Aut(G)$ and its orbits;
+  \item every ordered automorphism of $G$ is determined by the image of a single vertex, and Step~3 computes $\Aut(G)$ and its orbits;
   \item the node hash of Step~4 realizes rooted ordered isomorphism;
   \item on a graph with $n$ vertices and $m$ out-sequence entries, it runs in $O((n+m)\log(n+m)+c(n+m))$ time, plus label and hashing costs, where $c=|C|$---hence $O((n+m)\log(n+m))$ when $c=1$, and $O(n(n+m))$ in the worst case.
 \end{enumerate}
