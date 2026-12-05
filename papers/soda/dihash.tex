@@ -245,7 +245,7 @@ One common theme throughout this paper is reliance on conversion of graphs to \t
 \end{figure*}
 
 \subsection{Labeled digraphs and symmetry.}
-A \emph{labeled digraph} is a triple $G=(V,E,L)$ where $V$ is a finite vertex set, $E \subseteq V \times V$ is the edge set (self-loops are allowed), and $L$ maps vertices to encodable labels, including strings and structured values. We also use \emph{labeled multidigraphs} $G=(V,\mu,L)$, where $\mu : V\times V \to \mathbb{N}$ gives edge multiplicities; a digraph is the special case $\mu(u,v)\in\{0,1\}$. Labels are compared by equality and, where necessary, by the lexicographic order of their encodings. We write $\Succ(u)$ for the multiset of successors of $u$ (with $v$ occurring $\mu(u,v)$ times), and $\Reach(u)$ for the set of vertices reachable from $u$ (including $u$).
+A \emph{labeled digraph} is a triple $G=(V,E,L)$ where $V$ is a finite vertex set, $E \subseteq V \times V$ is the edge set (self-loops are allowed), and $L$ maps vertices to encodable labels, including strings and structured values. We also use \emph{labeled multidigraphs} $G=(V,\mu,L)$, where $\mu : V\times V \to \mathbb{N}$ gives edge multiplicities; a digraph is the special case $\mu(u,v)\in\{0,1\}$. Labels are compared by equality and, where necessary, by their lexicographic order. We write $\Succ(u)$ for the multiset of successors of $u$ (with $v$ occurring $\mu(u,v)$ times), and $\Reach(u)$ for the set of vertices reachable from $u$ (including $u$).
 
 An \emph{isomorphism} $\phi : G_1 \to G_2$ is a bijection $V_1 \to V_2$ with $L_1(u) = L_2(\phi(u))$ and $\mu_1(u,v) = \mu_2(\phi(u),\phi(v))$ for all $u,v$; we write $G_1 \iso G_2$. A \emph{rooted isomorphism} $(G_1,v_1) \iso (G_2,v_2)$ is an isomorphism with $\phi(v_1)=v_2$. An \emph{automorphism} is an isomorphism $G\to G$; the automorphisms form the group
 \[
@@ -264,7 +264,7 @@ A \emph{canonical labeling} procedure maps each $n$-vertex labeled digraph $G=(V
 \]
 By construction, $\rho$ is an isomorphism $G \to \canon(G)$, and it is determined only up to automorphisms: if $\rho$ is a canonical labeling, then so is $\rho \circ \sigma$ for every $\sigma \in \Aut(G)$, and no canonical labeling procedure can prefer one over another. For this reason, global node hashes must identify a vertex through its orbit rather than through its canonical index alone.
 
-For the global algorithms of Section~\ref{sec:global-graph-hashing}, we fix a canonical labeling procedure for vertex-colored simple digraphs---such as the directed mode of nauty or bliss \cite{nauty,mckay2014practical,nautyuserguide,blissdocumentation}. Our Python implementation for this paper uses the nauty canonizer. Global canonization of multidigraphs is not needed in this paper; when required, edge multiplicities can be encoded into vertex-colored simple graphs using a binary encoding of multiplicity (see Section~14 of the nauty user guide \cite{nautyuserguide}).
+For the global algorithms of Section~\ref{sec:global-graph-hashing}, we fix a canonical labeling procedure for vertex-colored simple digraphs---such as the directed mode of nauty or bliss \cite{nauty,mckay2014practical,nautyuserguide,blissdocumentation}. Our concrete Python implementation for this paper uses the nauty canonizer. Global canonization of multidigraphs is not needed in this paper; when required, edge multiplicities can be encoded into vertex-colored simple graphs using a binary encoding of multiplicity (see Section~14 of the nauty user guide \cite{nautyuserguide}).
 
 \begin{figure}
   \centering
