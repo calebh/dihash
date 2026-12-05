@@ -150,7 +150,7 @@ Content-addressed storage identifies an object by a hash of its contents. For a 
   \[
   \operatorname{mh}(n) =
   \begin{cases}
-      \mathcal{H}\bigl(\enc((L(n),))\bigr) & n \text{ is a leaf} \\
+      \mathcal{H}\bigl(\enc(L(n))\bigr) & n \text{ is a leaf} \\
       \mathcal{H}\bigl(\enc((L(n),\operatorname{mh}(n_{\mathrm{left}}),\operatorname{mh}(n_{\mathrm{right}})))\bigr)
       & n \text{ is internal}
   \end{cases}
@@ -264,7 +264,7 @@ A \emph{canonical labeling} procedure maps each $n$-vertex labeled digraph $G=(V
 \]
 By construction, $\rho$ is an isomorphism $G \to \canon(G)$, and it is determined only up to automorphisms: if $\rho$ is a canonical labeling, then so is $\rho \circ \sigma$ for every $\sigma \in \Aut(G)$, and no canonical labeling procedure can prefer one over another. For this reason, global node hashes must identify a vertex through its orbit rather than through its canonical index alone.
 
-For the global algorithms of Section~\ref{sec:global-graph-hashing}, we fix a canonical labeling procedure for vertex-colored simple digraphs---such as the directed mode of nauty or bliss \cite{nauty,mckay2014practical,nautyuserguide,blissdocumentation}. Our concrete Python implementation for this paper uses the nauty canonizer. Global canonization of multidigraphs is not needed in this paper; when required, edge multiplicities can be encoded into vertex-colored simple graphs using a binary encoding of multiplicity (see Section~14 of the nauty user guide \cite{nautyuserguide}).
+For the global algorithms of Section~\ref{sec:global-graph-hashing}, we fix a canonical labeling procedure for vertex-colored simple digraphs---such as the directed mode of nauty or bliss \cite{nauty,mckay2014practical,nautyuserguide,blissdocumentation}. Our concrete Python implementation for this paper uses the nauty canonizer. Global canonization of multidigraphs is not needed in this paper; if required, edge multiplicities can be encoded into vertex-colored simple graphs using a binary encoding of multiplicity (see Section~14 of the nauty user guide \cite{nautyuserguide}).
 
 \begin{figure}
   \centering
@@ -426,6 +426,8 @@ For condition (ii), assume there is no collision among the calls to $\mathcal{H}
 Both rooted isomorphism and unfolding isomorphism satisfy the preservation hypothesis for the concrete case: a common relabeling preserves every label equality used by the isomorphism witnessing the equivalence. This also applies to their ordered versions.
 
 \paragraph{The global Merkle hash.} In the \emph{global variant} $\HMg$, for simple digraphs, the component hash is the global node hash (Algorithm~\ref{alg:digraph-node-hash}), which realizes rooted isomorphism by Theorem~\ref{thm:digraphnodehashcorrect}. The general multidigraph Merkle construction still applies with any component hash realizing the desired component equivalence, but the global component hash implemented here is specified only for simple digraphs. Theorem~\ref{thm:merkle} therefore gives the following.
+
+\clearpage
 
 \begin{cor}
 \label{cor:merkle-global}
