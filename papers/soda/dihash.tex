@@ -268,7 +268,15 @@ All of our schemes serialize a finite structure and apply a string hash $\mathca
 A hash $h$ \emph{realizes} an equivalence relation $\sim$ if (i) $x \sim y$ implies $h(x)=h(y)$, and (ii) whenever $h(x) = h(y)$ but $x \not\sim y$, the computations of $h(x)$ and $h(y)$ contain two distinct strings $s \ne s'$ with $\mathcal{H}(s) = \mathcal{H}(s')$.
 \end{defn}
 
-Condition (ii) says that a failure of the ``only if'' direction exhibits a collision of $\mathcal{H}$. We use the term \emph{ideal hash model} for the mathematical idealization in which different serialized strings receive different formal hash values. This does not claim that any fixed-length cryptographic hash is injective or provide a numerical collision bound. We state the structural characterizations in the ideal hash model. Theorem~\ref{thm:merkle} gives sufficient conditions for the concrete Merkle construction to realize its equivalence in the sense of Definition~\ref{def:correct}.
+Condition (ii) says that a failure of the ``only if'' direction exhibits a collision of $\mathcal{H}$. We use the term \emph{ideal hash model} for the mathematical idealization in which different serialized strings receive different formal hash values. This does not claim that any fixed-length cryptographic hash is injective or provide a numerical collision bound. A hash that realizes $\sim$ satisfies $h(x)=h(y)\iff x\sim y$ in the ideal hash model. Most of our hashes serialize a canonical form, and the following lemma lifts their correctness from the ideal model to Definition~\ref{def:correct}; Theorem~\ref{thm:merkle} does the same for the Merkle construction, which nests hashes.
+
+\begin{lemma}[Serialized canonical forms]
+\label{lem:canonical-hash}
+Let $F$ map each object $x$ to a finite encodable value $F(x)$, computed without calls to $\mathcal{H}$, such that $F(x)=F(y)$ if and only if $x\sim y$. Then $h(x)=\mathcal{H}(\enc(F(x)))$ realizes $\sim$. If $F(x)=(i(x),G(x))$ is a pair, then $h'(x)=\mathcal{H}(\enc((i(x),\mathcal{H}(\enc(G(x))))))$ also realizes $\sim$.
+\end{lemma}
+\begin{proof}
+Condition (i) holds because $h$ and $h'$ are functions of $F$. For (ii), let $x\not\sim y$, so that $F(x)\ne F(y)$. If $h(x)=h(y)$, the distinct strings $\enc(F(x))$ and $\enc(F(y))$ collide. If $h'(x)=h'(y)$ and the two outer strings differ, they collide. Otherwise $i(x)=i(y)$, so $G(x)\ne G(y)$, and the two inner strings $\enc(G(x))\ne\enc(G(y))$ collide.
+\end{proof}
 
 \section{Global Graph Hashing}
 \label{sec:global-graph-hashing}
@@ -289,13 +297,11 @@ In global graph hashing, we would like our computed hash values to be unique mod
 
 \begin{theorem}[Correctness of the global graph hash]
 \label{thm:digraphhashcorrect}
-$\HG$ realizes graph isomorphism: in the ideal hash model, $\HG(G_1)=\HG(G_2)$ if and only if $G_1 \iso G_2$.
+$\HG$ realizes graph isomorphism (Definition~\ref{def:correct}). In particular, in the ideal hash model, $\HG(G_1)=\HG(G_2)$ if and only if $G_1 \iso G_2$.
 \end{theorem}
 
 \begin{proof}
-($\Rightarrow$) If $\HG(G_1)=\HG(G_2)$, then by injectivity of $\mathcal{H}$ and $\enc$ the canonical label lists and adjacency lists coincide, i.e.\ $\canon(G_1)=\canon(G_2)$. Hence $G_1 \iso G_2$.
-
-($\Leftarrow$) If $G_1 \iso G_2$ then $\canon(G_1)=\canon(G_2)$, so the label lists and sorted adjacency lists coincide, and so do their encodings and hashes.
+The pair (labels, adj\_list) computed for $G$ is an encoding of $\canon(G)$, and it is computed without calls to $\mathcal{H}$. Hence the pairs computed for $G_1$ and $G_2$ coincide if and only if $\canon(G_1)=\canon(G_2)$, i.e.\ if and only if $G_1\iso G_2$. Lemma~\ref{lem:canonical-hash} gives the claim.
 \end{proof}
 
 \paragraph{Complexity.} Since $\HG$ decides isomorphism of labeled digraphs (in the idealized model), computing it is at least as hard as graph isomorphism (GI). No polynomial-time algorithm for GI is known; the best known worst-case bound is quasipolynomial, both for isomorphism testing \cite{babai2016quasipolynomial} and for canonization \cite{babai2019canonical}. Our code implementation for this paper uses the nauty \cite{nauty,mckay2014practical} canonizer, which also computes an orbit partition \cite{nautyuserguide}.
@@ -316,15 +322,15 @@ The algorithm for hashing nodes builds on the algorithm for hashing graphs. Firs
 
 \begin{theorem}[Correctness of the global node hash]
 \label{thm:digraphnodehashcorrect}
-$\HN$ realizes rooted isomorphism: in the ideal hash model, $\HN(G_1, v_1)=\HN(G_2, v_2)$ if and only if there is an isomorphism $\phi : G_1 \to G_2$ with $\phi(v_1) = v_2$. In particular, two nodes of the same graph hash equally if and only if they lie in the same orbit.
+$\HN$ realizes rooted isomorphism (Definition~\ref{def:correct}). In particular, in the ideal hash model, $\HN(G_1, v_1)=\HN(G_2, v_2)$ if and only if there is an isomorphism $\phi : G_1 \to G_2$ with $\phi(v_1) = v_2$, and two nodes of the same graph hash equally if and only if they lie in the same orbit.
 \end{theorem}
 
 \begin{proof}
-Let $\rho_1,\rho_2$ be the canonical labelings of $G_1,G_2$.
+Let $\rho_1,\rho_2$ be the canonical labelings of $G_1,G_2$. Algorithm~\ref{alg:digraph-node-hash} hashes the pair consisting of the orbit index and $\HG(G)$, which is the hash of an encoding of $\canon(G)$, and computes both without calls to $\mathcal{H}$. By Lemma~\ref{lem:canonical-hash} (second form), it suffices to show that the orbit indices and canonical forms of $(G_1,v_1)$ and $(G_2,v_2)$ both coincide if and only if $(G_1,v_1)\iso(G_2,v_2)$.
 
-($\Leftarrow$) Since $G_1\iso G_2$, $C:=\canon(G_1)=\canon(G_2)$ and $\HG(G_1)=\HG(G_2)$ by Theorem~\ref{thm:digraphhashcorrect}. The map $\alpha = \rho_2\circ\phi\circ\rho_1^{-1}$ is a composition of isomorphisms $C \to G_1 \to G_2 \to C$, hence $\alpha\in\Aut(C)$, and $\alpha(\rho_1(v_1)) = \rho_2(v_2)$. Thus $\rho_1(v_1)$ and $\rho_2(v_2)$ lie in the same orbit of $C$, so the orbit indices coincide, and so do the node hashes.
+($\Leftarrow$) Since $G_1\iso G_2$, $C:=\canon(G_1)=\canon(G_2)$. The map $\alpha = \rho_2\circ\phi\circ\rho_1^{-1}$ is a composition of isomorphisms $C \to G_1 \to G_2 \to C$, hence $\alpha\in\Aut(C)$, and $\alpha(\rho_1(v_1)) = \rho_2(v_2)$. Thus $\rho_1(v_1)$ and $\rho_2(v_2)$ lie in the same orbit of $C$, so the orbit indices coincide.
 
-($\Rightarrow$) Equal node hashes imply, by injectivity, equal graph hashes and equal orbit indices. By Theorem~\ref{thm:digraphhashcorrect} (and its proof) $\canon(G_1)=\canon(G_2)=:C$. Two orbits of $C$ with the same minimum element are the same orbit, so there is $\alpha \in \Aut(C)$ with $\alpha(\rho_1(v_1)) = \rho_2(v_2)$. Then $\phi = \rho_2^{-1}\circ\alpha\circ\rho_1$ is an isomorphism $G_1 \to G_2$ with $\phi(v_1)=v_2$.
+($\Rightarrow$) Suppose $\canon(G_1)=\canon(G_2)=:C$ and the orbit indices coincide. Two orbits of $C$ with the same minimum element are the same orbit, so there is $\alpha \in \Aut(C)$ with $\alpha(\rho_1(v_1)) = \rho_2(v_2)$. Then $\phi = \rho_2^{-1}\circ\alpha\circ\rho_1$ is an isomorphism $G_1 \to G_2$ with $\phi(v_1)=v_2$.
 \end{proof}
 
 \section{Merkle Graph Hashing}
@@ -400,13 +406,13 @@ For condition (ii), assume there is no collision among the calls to $\mathcal{H}
 
 Both rooted isomorphism and unfolding isomorphism satisfy the preservation hypothesis for the concrete case: a common relabeling preserves every label equality used by the isomorphism witnessing the equivalence. This also applies to their ordered versions.
 
-\paragraph{The global Merkle hash.} In the \emph{global variant} $\HMg$, for simple digraphs, the component hash is the global node hash (Algorithm~\ref{alg:digraph-node-hash}), which realizes rooted isomorphism by Theorem~\ref{thm:digraphnodehashcorrect}. The general multidigraph Merkle construction still applies with any component hash realizing the desired component equivalence, but the global component hash implemented here is specified only for simple digraphs. Theorem~\ref{thm:merkle} therefore gives the following.
+\paragraph{The global Merkle hash.} In the \emph{global variant} $\HMg$, for simple digraphs, the component hash is the global node hash (Algorithm~\ref{alg:digraph-node-hash}), which realizes rooted isomorphism by Theorem~\ref{thm:digraphnodehashcorrect}. The general multidigraph Merkle construction still applies with any component hash realizing the desired component equivalence, but the global component hash implemented here is specified only for simple digraphs. Theorem~\ref{thm:merkle}, with the preservation property of rooted isomorphism noted above, therefore gives the following.
 
 \clearpage
 
 \begin{cor}
 \label{cor:merkle-global}
-In the ideal hash model, $\HMg$ realizes $\eqg$ on labeled digraphs.
+$\HMg$ realizes $\eqg$ on labeled digraphs (Definition~\ref{def:correct}), and in particular in the ideal hash model.
 \end{cor}
 
 Spelled out, $u\eqg v$ if and only if there is a bijection $\phi:\Scc(u)\to \Scc(v)$ with $\phi(u)=v$ that is a label-preserving isomorphism of the induced subgraphs and, for every $x\in \Scc(u)$, matches the external successors of $x$ bijectively with $\eqg$-equivalent external successors of $\phi(x)$. The global variant thus respects the full structure inside each component, including automorphisms and incoming edges inside the component. Proposition~\ref{prop:merkle-position} in Section~\ref{sec:local-merkle} places $\eqg$ between rooted isomorphism of reachable subgraphs and isomorphism of unfoldings.
@@ -597,14 +603,14 @@ In particular, no orbit computation is needed: the canonical index of a vertex o
 
 \begin{theorem}[Correctness of the local component hash]
 \label{thm:local-component}
-Let $S_1,S_2$ be strongly connected labeled multidigraphs, let $x_1\in V_{S_1}$ and $x_2\in V_{S_2}$, and write $h_S=\textproc{local\_comp\_hash}(S)$. In the ideal hash model, $h_{S_1}(x_1)=h_{S_2}(x_2)$ if and only if $x_1\equiv x_2$. Algorithm~\ref{alg:local-component-hash} runs in $O((n+m)\log(n+m))$ time, plus label and hashing costs, where $n$ and $m$ are the numbers of vertices and edges of $S$.
+Let $S_1,S_2$ be strongly connected labeled multidigraphs, let $x_1\in V_{S_1}$ and $x_2\in V_{S_2}$, and write $h_S=\textproc{local\_comp\_hash}(S)$. Then \textproc{local\_comp\_hash} realizes unfolding isomorphism (Definition~\ref{def:correct}); in particular, in the ideal hash model, $h_{S_1}(x_1)=h_{S_2}(x_2)$ if and only if $x_1\equiv x_2$. Algorithm~\ref{alg:local-component-hash} runs in $O((n+m)\log(n+m))$ time, plus label and hashing costs, where $n$ and $m$ are the numbers of vertices and edges of $S$.
 \end{theorem}
 \begin{proof}
-Let $Q_1,Q_2$ be the quotients, $A=C_1(x_1)$ and $B=C_2(x_2)$.
+Let $Q_1,Q_2$ be the quotients, $A=C_1(x_1)$ and $B=C_2(x_2)$. Algorithm~\ref{alg:local-component-hash} computes the index $\kappa(C(x))$ and the pair (labels, edges) without calls to $\mathcal{H}$. By Lemma~\ref{lem:canonical-hash} (second form), it suffices to show that the indices and the pairs computed for $x_1$ and $x_2$ both coincide if and only if $x_1\equiv x_2$.
 
-($\Leftarrow$) By Lemma~\ref{lem:quotient}, $A\equiv B$. By Lemmas~\ref{lem:reduced-iso} and~\ref{lem:comp-quotient}, the reachable sets of $A$ and $B$ are all of $Q_1$ and $Q_2$, and there is an isomorphism $\psi:Q_1\to Q_2$ with $\psi(A)=B$. By Lemma~\ref{lem:canonical-refinement}, $\kappa_2(\psi(X))=\kappa_1(X)$ for every vertex $X$ of $Q_1$. Hence the label lists, the edge lists, the hashes $g$ and the indices of $A$ and $B$ coincide.
+($\Leftarrow$) By Lemma~\ref{lem:quotient}, $A\equiv B$. By Lemmas~\ref{lem:reduced-iso} and~\ref{lem:comp-quotient}, the reachable sets of $A$ and $B$ are all of $Q_1$ and $Q_2$, and there is an isomorphism $\psi:Q_1\to Q_2$ with $\psi(A)=B$. By Lemma~\ref{lem:canonical-refinement}, $\kappa_2(\psi(X))=\kappa_1(X)$ for every vertex $X$ of $Q_1$. Hence the label lists, the edge lists and the indices of $A$ and $B$ coincide.
 
-($\Rightarrow$) By injectivity, $\kappa_1(A)=\kappa_2(B)$, and the label and edge lists coincide. Since $\kappa_1$ and $\kappa_2$ are injective, mapping the vertex with $\kappa_1=i$ to the vertex with $\kappa_2=i$, for every $i$, is an isomorphism $Q_1\to Q_2$ that maps $A$ to $B$. Hence $A\equiv B$, and $x_1\equiv x_2$ by Lemma~\ref{lem:quotient}.
+($\Rightarrow$) Suppose $\kappa_1(A)=\kappa_2(B)$ and the label and edge lists coincide. Since $\kappa_1$ and $\kappa_2$ are injective, mapping the vertex with $\kappa_1=i$ to the vertex with $\kappa_2=i$, for every $i$, is an isomorphism $Q_1\to Q_2$ that maps $A$ to $B$. Hence $A\equiv B$, and $x_1\equiv x_2$ by Lemma~\ref{lem:quotient}.
 
 The running time follows from Lemma~\ref{lem:canonical-refinement}, applied to $S$ and to $Q$, together with $O(n+m)$ time for constructing the quotient and $O(m\log(n+m))$ time for sorting the edge records.
 \end{proof}
@@ -615,10 +621,10 @@ Isomorphism of unfoldings is a component equivalence, and by Theorem~\ref{thm:lo
 
 \begin{cor}
 \label{cor:merkle-local}
-In the ideal hash model, $\HMl$ realizes $\eql$. It runs in $O((n+m)\log(n+m))$ time for a graph with $n$ nodes and $m$ edges, plus label and hashing costs.
+$\HMl$ realizes $\eql$ (Definition~\ref{def:correct}), and in particular in the ideal hash model. It runs in $O((n+m)\log(n+m))$ time for a graph with $n$ nodes and $m$ edges, plus label and hashing costs.
 \end{cor}
 \begin{proof}
-The first statement is Theorem~\ref{thm:merkle}. A component $S$ with $n_S$ vertices, $m_S^{\mathrm{int}}$ internal edges, and $m_S^{\mathrm{ext}}$ external edges takes $O((n_S+m_S^{\mathrm{int}})\log(n_S+m_S^{\mathrm{int}}))$ time by Theorem~\ref{thm:local-component}, plus $O((n_S+m_S^{\mathrm{ext}})\log(n_S+m_S^{\mathrm{ext}}))$ time for building, sorting, and serializing its augmented labels $L'$ (for bounded original labels). Since the components are disjoint and every edge is internal to one component or leaves one, the total is $O((n+m)\log(n+m))$.
+The first statement is Theorem~\ref{thm:merkle}, applied with Theorem~\ref{thm:local-component} and the preservation property of unfolding isomorphism noted after Theorem~\ref{thm:merkle}. A component $S$ with $n_S$ vertices, $m_S^{\mathrm{int}}$ internal edges, and $m_S^{\mathrm{ext}}$ external edges takes $O((n_S+m_S^{\mathrm{int}})\log(n_S+m_S^{\mathrm{int}}))$ time by Theorem~\ref{thm:local-component}, plus $O((n_S+m_S^{\mathrm{ext}})\log(n_S+m_S^{\mathrm{ext}}))$ time for building, sorting, and serializing its augmented labels $L'$ (for bounded original labels). Since the components are disjoint and every edge is internal to one component or leaves one, the total is $O((n+m)\log(n+m))$.
 \end{proof}
 
 The local equivalence has a direct description in terms of unfoldings. The \emph{SCC-annotated unfolding} $\UnfA(G,u)$ is the unfolding $\Unf(G,u)$ in which every tree edge, corresponding to a step from $x_{k-1}$ to $x_k$, is marked \emph{internal} if $x_k\in \Scc(x_{k-1})$ and \emph{external} otherwise. Isomorphisms of annotated unfoldings must preserve the marks.
@@ -687,10 +693,10 @@ If $A\equiv B$, Lemmas~\ref{lem:quotient} and~\ref{lem:reduced-iso} give an isom
 
 \begin{theorem}[Correctness of the local hash]
 \label{thm:localhashcorrect}
-$\HL$ realizes unfolding isomorphism: in the ideal hash model, for nodes $u$ of $G_1$ and $v$ of $G_2$, $\HL(G_1)[u] = \HL(G_2)[v]$ if and only if $\Unf(G_1, u) \iso \Unf(G_2, v)$. Algorithm~\ref{alg:local-node-hash} runs in $O((n+m)\log(n+m))$ time for a graph with $n$ nodes and $m$ edges, plus label and hashing costs.
+$\HL$ realizes unfolding isomorphism (Definition~\ref{def:correct}). In particular, in the ideal hash model, for nodes $u$ of $G_1$ and $v$ of $G_2$, $\HL(G_1)[u] = \HL(G_2)[v]$ if and only if $\Unf(G_1, u) \iso \Unf(G_2, v)$. Algorithm~\ref{alg:local-node-hash} runs in $O((n+m)\log(n+m))$ time for a graph with $n$ nodes and $m$ edges, plus label and hashing costs.
 \end{theorem}
 \begin{proof}
-Let $Q_1,Q_2$ be the quotients. By Lemma~\ref{lem:quotient}, $\Unf(G_i,u)\iso\Unf(Q_i,C_i(u))$, and $\HL(G_i)[u]=\HMl(Q_i)[C_i(u)]$. By Corollary~\ref{cor:merkle-local}, $\HMl(Q_1)[A]=\HMl(Q_2)[B]$ if and only if $A\eql B$, which holds if and only if $A\equiv B$ by Corollary~\ref{cor:quotient-merkle}.
+Let $Q_1,Q_2$ be the quotients. By Lemma~\ref{lem:quotient}, $\Unf(G_i,u)\iso\Unf(Q_i,C_i(u))$, and $\HL(G_i)[u]=\HMl(Q_i)[C_i(u)]$. By Corollary~\ref{cor:merkle-local}, $\HMl$ realizes $\eql$, which coincides with $\equiv$ on vertices of unfolding quotients by Corollary~\ref{cor:quotient-merkle}. Since Lines~2--3 make no calls to $\mathcal{H}$, the calls in the computation of $\HL(G_i)$ are those of $\HMl(Q_i)$, and both conditions of Definition~\ref{def:correct} carry over from $\HMl(Q_i)$ to $\HL(G_i)$.
 
 \emph{Running time.} Line~2 takes $O((n+m)\log(n+m))$ time by Lemma~\ref{lem:canonical-refinement}. The quotient has at most $n$ vertices and $m$ edges, and it is constructed in $O(n+m)$ time. Line~4 takes $O((n+m)\log(n+m))$ time by Corollary~\ref{cor:merkle-local}. Each original label is serialized once, in the canonical form of its component, together with $O(n+m)$ hash values in total.
 \end{proof}
@@ -721,14 +727,14 @@ The \emph{bisimulation hash} $\HB$ modifies Algorithm~\ref{alg:local-node-hash} 
 
 \begin{theorem}
 \label{thm:bisimhash}
-$\HB$ realizes bisimilarity: in the ideal hash model, $\HB(G_1)[u]=\HB(G_2)[v]$ if and only if $u$ and $v$ are bisimilar. It runs in $O((n+m)\log n)$ time, plus label and hashing costs.
+$\HB$ realizes bisimilarity (Definition~\ref{def:correct}). In particular, in the ideal hash model, $\HB(G_1)[u]=\HB(G_2)[v]$ if and only if $u$ and $v$ are bisimilar. It runs in $O((n+m)\log n)$ time, plus label and hashing costs.
 \end{theorem}
 \begin{proof}
 Let $Q_1,Q_2$ be the bisimulation quotients of $G_1,G_2$, with quotient maps $C_1,C_2$, and write $\sim$ for bisimilarity. Since every vertex is bisimilar to its class, $u\sim v$ if and only if $C_1(u)\sim C_2(v)$.
 
 We claim that for vertices $A\in V_{Q_1}$ and $B\in V_{Q_2}$, $A\sim B$ if and only if $A\eql B$. If $A\eql B$, then $A\equiv B$ by Proposition~\ref{prop:merkle-position}, and unfolding isomorphism implies bisimilarity: given an isomorphism $\tau:\Unf(Q_1,A)\to\Unf(Q_2,B)$, the relation pairing the end vertices of $w$ and $\tau(w)$ across all walks $w$ from $A$ is a bisimulation relating $A$ and $B$. Thus $A\sim B$. Conversely, suppose $A\sim B$. By induction along walks using clauses~(b) and~(c), every vertex of $\Reach(A)$ is bisimilar to a vertex of $\Reach(B)$, and vice versa. Since distinct vertices of the same bisimulation quotient are not bisimilar, $\sim$ restricts to a label-preserving bijection $g:\Reach(A)\to\Reach(B)$ with $g(A)=B$. For any $X,Z\in\Reach(A)$, if $X\to Z$ in $Q_1$ then $g(X)$ has a successor bisimilar to $Z$, which must be $g(Z)$; symmetrically, every edge $g(X)\to g(Z)$ in $Q_2$ comes from an edge $X\to Z$ in $Q_1$. Because $Q_1$ and $Q_2$ are simple digraphs, $g$ is an isomorphism $(Q_1[\Reach(A)],A)\to(Q_2[\Reach(B)],B)$, whence $A\eql B$ by Proposition~\ref{prop:merkle-position}.
 
-By Corollary~\ref{cor:merkle-local}, in the ideal hash model $\HMl(Q_1)[A]=\HMl(Q_2)[B]$ if and only if $A\eql B$, hence if and only if $A\sim B$, and therefore $\HB(G_1)[u]=\HB(G_2)[v]$ if and only if $u\sim v$. (Moreover, because $\HMl$ realizes $\eql$ in the sense of Definition~\ref{def:correct} by Theorem~\ref{thm:merkle}, $\HB$ likewise realizes $\sim$ up to collisions of a concrete string hash $\mathcal{H}$.)
+By Corollary~\ref{cor:merkle-local}, $\HMl$ realizes $\eql$, which coincides with $\sim$ on vertices of bisimulation quotients by the claim. Computing the bisimilarity classes and the quotient makes no calls to $\mathcal{H}$, so, as in the proof of Theorem~\ref{thm:localhashcorrect}, $\HB$ realizes $\sim$; in the ideal hash model, $\HB(G_1)[u]=\HB(G_2)[v]$ if and only if $u\sim v$.
 
 \emph{Running time.} Collapsing parallel edges in $G$ (if $G$ is a multidigraph) takes $O(n+m)$ time, leaving $m'\le\min(m,n^2)$ distinct edges. Paige and Tarjan's algorithm computes the bisimilarity classes in $O((n+m')\log n)$ time, and the bisimulation quotient $Q$ is constructed in $O(n+m')$ time. Because $Q$ is a simple digraph with $n_Q\le n$ vertices and $m_Q\le\min(m',n_Q^2)$ edges, $\log(n_Q+m_Q)=O(\log n)$. By Corollary~\ref{cor:merkle-local}, $\HMl(Q)$ therefore runs in $O((n_Q+m_Q)\log(n_Q+m_Q))=O((n+m')\log n)\le O((n+m)\log n)$ time, plus label and hashing costs.
 \end{proof}
@@ -765,11 +771,12 @@ In many applications---such as links on a web page, fields of a record, or argum
 
 \begin{theorem}
 \label{thm:orderedhash}
-$\HO$ realizes rooted ordered isomorphism of reachable subgraphs: in the ideal hash model, $\HO(G_1,n_1)=\HO(G_2,n_2)$ if and only if there is an ordered isomorphism $G_1[\Reach(n_1)]\to G_2[\Reach(n_2)]$ mapping $n_1$ to $n_2$. Writing $r=|\Reach(n)|$ and $e=\sum_{x\in\Reach(n)}d(x)$, it runs in $O(r+e)$ time, plus label and hashing costs.
+$\HO$ realizes rooted ordered isomorphism of reachable subgraphs (Definition~\ref{def:correct}). In particular, in the ideal hash model, $\HO(G_1,n_1)=\HO(G_2,n_2)$ if and only if there is an ordered isomorphism $G_1[\Reach(n_1)]\to G_2[\Reach(n_2)]$ mapping $n_1$ to $n_2$. Writing $r=|\Reach(n)|$ and $e=\sum_{x\in\Reach(n)}d(x)$, it runs in $O(r+e)$ time, plus label and hashing costs.
 \end{theorem}
 \begin{proof}
 ($\Leftarrow$) Because DFS follows ports deterministically, an ordered isomorphism $\psi$ commutes with every step of the search, preserving discovery numbers and hence the serialization.
-($\Rightarrow$) Mapping the $k$-th discovered vertex of $G_1$ to the $k$-th of $G_2$ preserves labels and out-sequences by equality of the serializations, giving an ordered isomorphism mapping $n_1$ to $n_2$.
+($\Rightarrow$) If the two pairs of lists coincide, mapping the $k$-th discovered vertex of $G_1$ to the $k$-th of $G_2$ preserves labels and out-sequences, giving an ordered isomorphism mapping $n_1$ to $n_2$.
+Thus the pairs of lists coincide if and only if the rooted reachable subgraphs are ordered-isomorphic; they are computed without calls to $\mathcal{H}$, so Lemma~\ref{lem:canonical-hash} gives the claim.
 \end{proof}
 
 $\HO$ hashes the reachable subgraph rather than the unfolding: a self-loop and a $2$-cycle with identical labels have isomorphic unfoldings but different $\HO$ values. The unfolding-based relation uses \emph{ordered unfoldings}, where tree children are ordered by port and isomorphisms preserve port order; in this section we write $u\equiv v$ when the ordered unfoldings of $u$ and $v$ are isomorphic. Viewing an ordered graph as a partial deterministic automaton whose input symbols are ports and whose state outputs are (label, out-degree) pairs, the classes of $\equiv$ are the states of the minimal automaton.
@@ -812,11 +819,11 @@ In practice, the classes of $\equiv$ can be computed directly as the minimal aut
 
 \begin{theorem}
 \label{thm:scc-ordered}
-For strongly connected ordered digraphs (in the ideal hash model), Algorithm~\ref{alg:scc-outgoing-edges} satisfies:
+For strongly connected ordered digraphs, Algorithm~\ref{alg:scc-outgoing-edges} satisfies:
 \begin{enumerate}[label=(\alph*),leftmargin=*,nosep]
   \item $\canon(G_1)=\canon(G_2)$ if and only if $G_1\iso G_2$, with $\rho$ an isomorphism onto $\canon(G)$;
   \item every ordered automorphism of $G$ is determined by the image of a single vertex, and Step~3 computes $\Aut(G)$ and its orbits;
-  \item the node hash of Step~4 realizes rooted ordered isomorphism;
+  \item the node hash of Step~4 realizes rooted ordered isomorphism (Definition~\ref{def:correct});
   \item on a graph with $n$ vertices and $m$ out-sequence entries, it runs in $O((n+m)\log(n+m)+c(n+m))$ time, plus label and hashing costs, where $c=|C|$---hence $O((n+m)\log(n+m))$ when $c=1$, and $O(n(n+m))$ in the worst case.
 \end{enumerate}
 \end{theorem}
@@ -824,7 +831,7 @@ For strongly connected ordered digraphs (in the ideal hash model), Algorithm~\re
 Since $G$ is strongly connected, $\Reach(r)=V$ for every $r$, so by Theorem~\ref{thm:orderedhash} two roots yield equal encodings in Step~2 if and only if an ordered isomorphism maps one to the other.
 (a) Any isomorphism $\phi:G_1\to G_2$ preserves canonical block numbers (Theorem~\ref{thm:ordered-local}), hence $\phi(C_1)=C_2$, and commutes with DFS, so $C_1$ and $C_2$ produce the same set of encodings and the same minimum $\canon(G)$. Conversely, equal encodings give an isomorphism by Theorem~\ref{thm:orderedhash}, with $\rho$ the isomorphism onto $\canon(G)$.
 (b) An automorphism commutes with DFS from $r_0$ and reaches all of $V$, so it is determined by $\sigma(r_0)$. By (a) with $G_1=G_2$, automorphisms map $C$ onto itself and preserve the rooted encoding at $r_0$, so $\sigma(r_0)\in T$. Conversely, each $t\in T$ shares $r_0$'s encoding and thus yields an automorphism mapping $r_0\mapsto t$, which commutes with DFS and therefore equals $\sigma_t$.
-(c) Identical to Theorem~\ref{thm:digraphnodehashcorrect}, using (a) and (b).
+(c) Identical to Theorem~\ref{thm:digraphnodehashcorrect}, using (a), (b) and Lemma~\ref{lem:canonical-hash}.
 (d) Step~1 takes $O((n+m)\log(n+m))$ time (Theorem~\ref{thm:ordered-local}), Step~2 builds and compares $c$ encodings of size $O(n+m)$ in $O(c(n+m))$ time, and Step~3 takes $O(|T|n)\le O(cn)$ time.
 \end{proof}
 
