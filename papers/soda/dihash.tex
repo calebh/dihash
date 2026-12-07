@@ -143,7 +143,7 @@ Merkle hashing gives compositional content addressing for trees and acyclic grap
 
 \section{Introduction}\label{sec:introduction}
 
-Content-addressed storage identifies an object by a hash of its contents. For a tree or an acyclic dependency graph, Merkle hashing makes this construction compositional: each object's hash incorporates the hashes of the objects it references \cite{merkle1987digital,git,ipfs}. Algorithm \ref{alg:merklehashing} gives a simple recursive implementation of Merkle tree hashing for ordered binary trees. This particular variation of Merkle hashing has seen use in many applications, including cryptocurrency \cite{bitcoin}, version control systems \cite{git}, and distributed hypertext document storage systems \cite{ipfs}.
+Content-addressed storage identifies an object by a hash of its contents. For a tree or an acyclic dependency graph, Merkle hashing makes this construction compositional: each object's hash incorporates the hashes of the objects it references \cite{merkle1987digital,git,ipfs}. Algorithm \ref{alg:merklehashing} gives a simple recursive implementation of Merkle tree hashing for ordered binary trees. Variants of Merkle hashing are used in many applications, some hashing labels at internal nodes as Algorithm~\ref{alg:merklehashing} does and some only at the leaves, including cryptocurrency \cite{bitcoin}, version control systems \cite{git}, and distributed hypertext document storage systems \cite{ipfs}.
 
 \begin{algorithm}
   \caption{Recursive Merkle Hashing of a Full Ordered Binary Tree}
