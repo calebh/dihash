@@ -378,7 +378,7 @@ The \emph{Merkle equivalence} $\approx$ of $\sim$ is first defined on a finite f
 \[
 u\approx_h v \iff (C_h(u),u)\sim(C_h(v),v).
 \]
-Each $\approx_h$ is an equivalence relation, since $\sim$ is. By Lemma~\ref{lem:merkle-well-defined} below, the relations $\approx_h$ agree where they are both defined and do not depend on the family $\mathfrak{F}$. For vertices $u$ and $v$ of finite labeled multidigraphs we therefore write $u\approx v$ if $u\approx_h v$, with $h=\max(\hgt(u),\hgt(v))$, in some, equivalently every, finite family containing the graphs of $u$ and $v$. We use $X^{\approx}(x)$ and $C^{\approx}(x)$ for the external-class multiset and relabeled component obtained at stage $\hgt(x)$ (equivalently, at any later stage, up to an injective renaming of class symbols). We write $\eqg$ for the Merkle equivalence of rooted isomorphism.
+Each $\approx_h$ is an equivalence relation, since $\sim$ is. By Lemma~\ref{lem:merkle-well-defined} below, the relations $\approx_h$ agree where they are both defined and do not depend on the family $\mathfrak{F}$. For vertices $u$ and $v$ of finite labeled multidigraphs we therefore write $u\approx v$ if $u\approx_h v$, with $h=\max(\hgt(u),\hgt(v))$, in some, equivalently every, finite family containing the graphs of $u$ and $v$. We use $X^{\approx}(x)$, $L^{\approx}(x)=(L(x),X^{\approx}(x))$ and $C^{\approx}(x)$ for the external-class multiset, relabeled label and relabeled component obtained at stage $\hgt(x)$ (equivalently, at any later stage, up to an injective renaming of class symbols). We write $\eqg$ for the Merkle equivalence of rooted isomorphism.
 \end{defn}
 
 \begin{lemma}
@@ -1059,7 +1059,7 @@ The label $L(x)$ of a page is the ordered list of HTML fragments before, between
     \item \textbf{Key}: the string hash $\mathcal{H}$ of the value, which is exactly the component hash $g$ of Algorithm~\ref{alg:local-component-hash}.
   \end{itemize}
   \item For each page $x$, a reference to a specific node of the quotient: \begin{itemize}
-    \item \textbf{Value}: the encoding of the pair $(\text{index}[C(x)], g)$ of the page's canonical index and the key of its SCC.
+    \item \textbf{Value}: the encoding of the pair $(\kappa(C(x)), g)$ of the page's canonical index and the key of its SCC.
     \item \textbf{Key}: the string hash $\mathcal{H}$ of the value, which is exactly the Merkle hash $h[x]$ of the page.
   \end{itemize}
 \end{itemize}
