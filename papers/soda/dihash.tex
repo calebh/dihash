@@ -305,7 +305,7 @@ $\HG$ realizes graph isomorphism (Definition~\ref{def:correct}). In particular, 
 The pair (labels, adj\_list) computed for $G$ is an encoding of $\canon(G)$, and it is computed without calls to $\mathcal{H}$. Hence the pairs computed for $G_1$ and $G_2$ coincide if and only if $\canon(G_1)=\canon(G_2)$, i.e.\ if and only if $G_1\iso G_2$. Lemma~\ref{lem:canonical-hash} gives the claim.
 \end{proof}
 
-\paragraph{Complexity.} Since $\HG$ decides isomorphism of labeled digraphs (in the idealized model), computing it is at least as hard as graph isomorphism (GI). No polynomial-time algorithm for GI is known; the best known worst-case bound is quasipolynomial, both for isomorphism testing \cite{babai2016quasipolynomial} and for canonization \cite{babai2019canonical}. Our code implementation for this paper uses the nauty \cite{nauty,mckay2014practical} canonizer, which also computes an orbit partition \cite{nautyuserguide}.
+\paragraph{Complexity.} $\HG$ serializes the canonical form $\canon(G)$, and comparing canonical forms decides isomorphism of labeled digraphs, so computing $\canon(G)$ is at least as hard as graph isomorphism (GI). The fixed-length digest $\HG(G)$ itself decides isomorphism only in the ideal hash model. No polynomial-time algorithm for GI is known; the best known worst-case bound is quasipolynomial, both for isomorphism testing \cite{babai2016quasipolynomial} and for canonization \cite{babai2019canonical}. Our code implementation for this paper uses the nauty \cite{nauty,mckay2014practical} canonizer, which also computes an orbit partition \cite{nautyuserguide}.
 
 \begin{algorithm}[t]
     \caption{Global Digraph Node Hash}\label{alg:digraph-node-hash}
