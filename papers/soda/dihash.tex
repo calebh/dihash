@@ -612,10 +612,10 @@ In a strongly connected graph, every node reaches every other node, so a canonic
 
 \begin{lemma}
 \label{lem:comp-quotient}
-Let $S$ be strongly connected and let $Q$ be its quotient. Then $Q$ is strongly connected and $\kappa$ is injective.
+Let $S$ be strongly connected and let $Q$ be its quotient. Then $Q$ is strongly connected, $\kappa$ is injective, and $Q$ has no automorphism other than the identity.
 \end{lemma}
 \begin{proof}
-By Lemma~\ref{lem:quotient}, $Q$ is strongly connected and its coarsest stable partition is discrete, so $\kappa$ is injective by Lemma~\ref{lem:canonical-refinement}.
+By Lemma~\ref{lem:quotient}, $Q$ is strongly connected and its coarsest stable partition is discrete, so $\kappa$ is injective by Lemma~\ref{lem:canonical-refinement}. An automorphism of $Q$ maps every vertex to a vertex with an isomorphic unfolding, so it is the identity because $Q$ is reduced.
 \end{proof}
 
 In particular, no orbit computation is needed: the canonical index of a vertex of $Q$ identifies it uniquely.
