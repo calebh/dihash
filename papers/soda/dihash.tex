@@ -525,11 +525,6 @@ $\Unf(G_1,u)\iso\Unf(G_2,v)$ if and only if $\Unf_k(G_1,u)\iso\Unf_k(G_2,v)$ for
 ($\Leftarrow$) Let $I_k$ be the set of isomorphisms $\Unf_k(G_1,u) \to \Unf_k(G_2,v)$. Each $I_k$ is finite (the trees are finite) and nonempty by assumption, and restriction maps $I_{k+1}$ into $I_k$. Let $J_k \subseteq I_k$ be the set of elements of $I_k$ that are restrictions of elements of $I_j$ for every $j > k$. Since the images of $I_j$ in $I_k$ form a decreasing chain of finite nonempty sets, $J_k$ is nonempty, and every element of $J_k$ is the restriction of an element of $J_{k+1}$. By K\H{o}nig's lemma \cite{konig1936theorie} (or simply by induction) there is a sequence $\phi_k \in J_k$ with $\phi_{k+1}$ extending $\phi_k$. Their union is an isomorphism $\Unf(G_1,u)\to\Unf(G_2,v)$.
 \end{proof}
 
-%\begin{remark}[Depth bounds]
-%\label{rem:depth}
-%Lemma~\ref{lem:truncation} uses truncations of every depth, but a finite depth suffices. For a graph with $N$ vertices, let $P_k$ partition the vertices by the isomorphism type of $\Unf_k$. Each $P_{k+1}$ refines $P_k$ and is determined by it, through labels and counts of successors in each block. Hence $P_k$ can be refined strictly at most $N-1$ times, after which it is stable; by Lemma~\ref{lem:stable} below, the blocks of $P_{N-1}$ are then the classes of $\equiv$. For vertices of two graphs with $n_1$ and $n_2$ vertices, applying this to their disjoint union shows that depth $n_1+n_2-1$ suffices. Norris~\cite{norris1995universal} proved that, for two vertices of one connected vertex- and edge-labeled directed multigraph with $n$ vertices, isomorphism of universal covers to depth $n-1$ implies isomorphism at all depths, and that $n-1$ cannot be lowered; this extends Moore's theorem on distinguishing the states of a finite automaton. For vertices of two different graphs with $n$ vertices each, Krebs and Verbitsky~\cite{krebs2015universal} showed that depth $(2-o(1))n$ can be necessary.
-%\end{remark}
-
 \subsection{Stable partitions and the unfolding quotient.}
 \label{sec:quotient}
 For a node $u$ and a set $Y$ of nodes of a labeled multidigraph $G=(V,\mu,L)$, let $\mu(u,Y)=\sum_{y\in Y}\mu(u,y)$ be the number of edges from $u$ into $Y$. A partition $P$ of $V$ is \emph{stable with respect to} $Y$ if $\mu(u,Y)=\mu(u',Y)$ for any two nodes $u,u'$ in the same block of $P$, and $P$ is \emph{stable} if the nodes in each block have equal labels and $P$ is stable with respect to each of its blocks. Stability with respect to $Y$ is preserved when $P$ is refined, and stability with respect to $D$ and to a subset $E\subseteq D$ implies stability with respect to $D\setminus E$, since $\mu(u,D\setminus E)=\mu(u,D)-\mu(u,E)$.
@@ -1093,7 +1088,7 @@ We implemented the algorithms of this paper in the dihash Python library\footnot
 \paragraph{Validation.} The test suite of the library compares every hash with an independent brute-force decision of the corresponding equivalence:
 \begin{itemize}
   \item isomorphism and rooted isomorphism, by enumerating all bijections;
-  \item unfolding isomorphism, ordered or annotated with the internal/external marks of Section~\ref{sec:local-merkle}, by comparing canonical forms of truncated unfoldings depth $2(n_1+n_2)+2$, more than the depth $n_1+n_2-1$ that suffices as described by Norris~\cite{norris1995universal};
+  \item unfolding isomorphism, ordered or annotated with the internal/external marks of Section~\ref{sec:local-merkle}, by comparing canonical forms of truncated unfoldings of depth $2(n_1+n_2)+2$, which suffices by a variation of the argument given by Norris~\cite{norris1995universal};
   \item bisimilarity, by a greatest-fixpoint computation;
   \item rooted ordered isomorphism, by simultaneous traversal;
   \item global Merkle equivalence, by a direct implementation of Definition~\ref{def:merkle-eq}.
