@@ -16,6 +16,9 @@
 \usepackage{algorithm}
 \usepackage{algorithmicx}
 \usepackage{algpseudocode}
+% Procedure names stay upright small caps inside italic theorem statements
+% (there is no italic small-caps font).
+\renewcommand{\textproc}[1]{\textup{\textsc{#1}}}
 \usepackage{tikz}
 \usepackage{url}
 \usepackage{adjustbox}
