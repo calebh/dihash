@@ -9,11 +9,13 @@ dihash hashes node-labeled directed graphs, and the individual nodes within them
 | Function | Two nodes receive the same hash if and only if | Running time |
 | --- | --- | --- |
 | `global_hash` | some isomorphism of their graphs maps one node onto the other. Within one graph: the nodes are in the same automorphism orbit | Exponential in the worst case (uses nauty), fast in practice |
-| `local_hash` (unfolding) | the (possibly infinite) trees obtained by unfolding the graph from the two nodes are isomorphic | O((n+m) log² n) |
-| `local_hash` (bisimulation) | the two nodes are bisimilar | O((n+m) log² n) |
+| `local_hash` (unfolding) | the (possibly infinite) trees obtained by unfolding the graph from the two nodes are isomorphic | O((n+m) log(n+m)) |
+| `local_hash` (bisimulation) | the two nodes are bisimilar | O((n+m) log n) |
 | `ordered_node_hash` | the subgraphs reachable from the two nodes are isomorphic, respecting the order of the outgoing edges | Linear |
-| `ordered_local_hash` | the trees obtained by unfolding the graph from the two nodes are isomorphic, respecting the order of the outgoing edges | O(m log² n), using DFA minimization |
+| `ordered_local_hash` | the trees obtained by unfolding the graph from the two nodes are isomorphic, respecting the order of the outgoing edges | O((n+m) log(n+m)) |
 | `merkle_hash` | the nodes are equivalent component by component, see [Merkle Graph Hashing](#merkle-graph-hashing) | Depends on the variant |
+
+Here n is the number of nodes and m the number of edges (for ordered graphs, the total number of outgoing links). These are the running times proved in the paper, plus the cost of hashing labels. For simplicity, the library's local hashes use a sorting-based version of canonical partition refinement, which takes O((n+m) log² n) time (Section 9 of the paper).
 
 The global hash looks at the whole graph. The local hashes only look at what can be observed by following edges forward from a node. The Merkle hashes recurse over the strongly connected components of the graph, like a Merkle tree, which is useful for graphs that are built up over time.
 
@@ -34,7 +36,7 @@ A critical bug has been fixed with the color ordering passed to pynauty. Previou
 # Version 3.0
 dihash 3.0 follows the new version of the paper (source in `papers/soda`) and reorganizes the library around the notions of equivalence above:
 - `hash_graph` has been renamed to `global_hash`. It now returns only the graph hash unless `hash_nodes=True` is passed.
-- New `local_hash` and `local_sc_hash` functions hash nodes by their unfoldings or up to bisimulation, in O((n+m) log² n) time for a graph with n nodes and m edges. They use partition refinement and the Merkle construction on the quotient graph (Section 5 of the paper), and accept MultiDiGraphs, where parallel edges count with multiplicity for the unfolding variant.
+- New `local_hash` and `local_sc_hash` functions hash nodes by their unfoldings or up to bisimulation, in O((n+m) log(n+m)) and O((n+m) log n) time respectively for a graph with n nodes and m edges (O((n+m) log² n) in this implementation). They use partition refinement and the Merkle construction on the quotient graph (Section 5 of the paper), and accept MultiDiGraphs, where parallel edges count with multiplicity for the unfolding variant.
 - New functions for graphs whose outgoing edges are ordered (`ordered_node_hash`, `ordered_sc_global_hash`, `ordered_local_hash` and `ordered_sc_local_hash`). Ordered graphs may be MultiDiGraphs, so that a node can link to the same target more than once.
 - `merkle_hash_graph` has been replaced by `merkle_hash`, which takes a variant argument selecting how each strongly connected component is hashed.
 - The `apply_quotient` option, `hash_graph_node_set`, and the edge-label and multigraph encoding functions have been removed. Graph-level labels (`g.graph['label']`) are no longer used.
@@ -132,7 +134,7 @@ node_hashes = dihash.local_hash(g, variant=LocalHashVariant.UNFOLDING, string_ha
 `local_hash` has the following output:
 - node_hashes: A dictionary mapping nodes to their hash hex digests.
 
-Because the hash of a node only depends on what is reachable from it, nodes in different graphs can be compared directly. Unlike `global_hash`, `local_hash` runs in O((n+m) log² n) time for a graph with n nodes and m edges: the equivalence classes are computed by partition refinement, and the quotient graph is then hashed like a Merkle tree over its strongly connected components, so each component is serialized only once.
+Because the hash of a node only depends on what is reachable from it, nodes in different graphs can be compared directly. Unlike `global_hash`, `local_hash` runs in O((n+m) log(n+m)) time for a graph with n nodes and m edges, and in O((n+m) log n) time for the bisimulation variant (O((n+m) log² n) in this implementation): the equivalence classes are computed by partition refinement, and the quotient graph is then hashed like a Merkle tree over its strongly connected components, so each component is serialized only once.
 
 Example:
 
@@ -216,7 +218,7 @@ g_hash = ordered_sc_global_hash(g, hash_nodes=False, string_hash_fun=hash_sha256
 (g_hash, node_hashes) = ordered_sc_global_hash(g, hash_nodes=True, string_hash_fun=hash_sha256)
 ```
 
-The input `g` must be strongly connected, otherwise an AssertionError is raised. Two strongly connected graphs have the same `g_hash` if and only if they are isomorphic (preserving labels and edge order), and two nodes have the same hash if and only if some such isomorphism maps one onto the other. The graph is canonized by depth-first searches from the nodes of a smallest class of nodes with isomorphic ordered unfoldings, so this runs in O(m log² n + c(n+m)) time for a graph with n nodes and m edges, where c is the size of that class. In most graphs some node is alone in its class and the running time is near-linear. In the worst case, when all nodes have isomorphic ordered unfoldings (for example when every port permutes the nodes), it is O(n(n+m)).
+The input `g` must be strongly connected, otherwise an AssertionError is raised. Two strongly connected graphs have the same `g_hash` if and only if they are isomorphic (preserving labels and edge order), and two nodes have the same hash if and only if some such isomorphism maps one onto the other. The graph is canonized by depth-first searches from the nodes of a smallest class of nodes with isomorphic ordered unfoldings, so this runs in O((n+m) log(n+m) + c(n+m)) time for a graph with n nodes and m edges, where c is the size of that class. When some node is alone in its class, as most nodes are in the random graphs of the paper's experiments, the running time is near-linear. In the worst case, when all nodes have isomorphic ordered unfoldings (for example when every port permutes the nodes), it is O(n(n+m)).
 
 Example:
 
@@ -274,7 +276,7 @@ node_hashes = ordered_local_hash(g, string_hash_fun=hash_sha256)
 `ordered_local_hash` has the following output:
 - node_hashes: A dictionary mapping nodes to their hash hex digests. Two nodes (in the same graph or in different graphs) have the same hash if and only if their ordered unfoldings are isomorphic. The ordered unfolding of a node is the (possibly infinite) tree obtained by unfolding the graph from the node, with the children of every tree node ordered by port. In other words, two nodes have the same hash if and only if they cannot be told apart by following outgoing edges by their position.
 
-The graph is treated as a deterministic automaton, in which following the k-th outgoing edge of a node is a transition, and is minimized with Hopcroft's algorithm. The running time is therefore O(m log² n) for a graph with n nodes and m edges, no matter how deep the graph is.
+The graph is treated as a deterministic automaton, in which following the k-th outgoing edge of a node is a transition, and is minimized with a canonical version of Hopcroft's algorithm. The running time is therefore O((n+m) log(n+m)) for a graph with n nodes and m edges (O((n+m) log² n) in this implementation), no matter how deep the graph is.
 
 For strongly connected graphs there is also a function that returns a hash for the whole graph:
 
@@ -329,10 +331,10 @@ The Merkle graph hashing algorithm has the following definition:
 - g: A NetworkX digraph. Each node should have a 'label' entry in its node attribute dictionary. The value of this entry should be a string which determines the label of that node. For the ordered variants, each edge should have a 'port' entry, and g may be a MultiDiGraph.
 - variant: Determines how each SCC is hashed. It should be one of the following:
   - `GlobalMH()`: Each SCC is hashed with `global_hash`. Two nodes have the same hash if and only if there is an isomorphism between their SCCs that maps one node onto the other, preserves labels, and matches the successors outside the SCC with successors that have equal hashes. This variant may take exponential time in the worst case.
-  - `LocalMH(LocalHashVariant.UNFOLDING)`: Each SCC is hashed with `local_sc_hash`. Two nodes have the same hash if and only if their unfoldings are isomorphic, when every edge is marked by whether it stays inside its SCC or leaves it. This variant runs in polynomial time.
+  - `LocalMH(LocalHashVariant.UNFOLDING)`: Each SCC is hashed with `local_sc_hash`. Two nodes have the same hash if and only if their unfoldings are isomorphic, when every edge is marked by whether it stays inside its SCC or leaves it. This variant runs in O((n+m) log(n+m)) time.
   - `LocalMH(LocalHashVariant.BISIMULATION)`: As above, but up to bisimulation instead of unfolding isomorphism.
   - `OrderedGlobalMH()`: For graphs with ordered edges (see "Ordered Outgoing Edges"). Each SCC is hashed with `ordered_sc_global_hash`, and the positions of the links that leave the SCC are recorded. This variant is near-linear when every SCC has a node that is alone in its class of nodes with isomorphic ordered unfoldings, and quadratic in the size of the largest SCC in the worst case.
-  - `OrderedLocalMH()`: For graphs with ordered edges. Each SCC is hashed with `ordered_sc_local_hash`, and the positions of the links that leave the SCC are recorded. Two nodes have the same hash if and only if their ordered unfoldings are isomorphic, when every edge is marked by whether it stays inside its SCC or leaves it. This variant always runs in O(m log² n) time.
+  - `OrderedLocalMH()`: For graphs with ordered edges. Each SCC is hashed with `ordered_sc_local_hash`, and the positions of the links that leave the SCC are recorded. Two nodes have the same hash if and only if their ordered unfoldings are isomorphic, when every edge is marked by whether it stays inside its SCC or leaves it. This variant always runs in O((n+m) log(n+m)) time.
 - nodes_to_hash: A list of nodes to hash in the graph. If nodes_to_hash is None, all nodes in the input graph will be hashed.
 - precomputed_hashes: A dictionary mapping nodes to digest strings. This parameter is useful if you are hashing graphs built up over time. The precomputed hashes must use the same encoding, variant and string_hash_fun. Recompute stored Merkle keys from versions that hashed the augmented node label before hashing its SCC.
 - string_hash_fun: A function which maps strings to a string. The default value, hash_sha256 hashes by using hashlib.sha256 and converting to the result to a hex digest.
