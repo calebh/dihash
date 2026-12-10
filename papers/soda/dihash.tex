@@ -166,11 +166,11 @@ For directed graphs with cycles, however, this recursion is not well founded. Mo
   \;\Rightarrow\; \mathrm{Lang}_{G_1}(u)=\mathrm{Lang}_{G_2}(v).
 \end{aligned}
 \]
-For each scheme, we define the equivalence independently of the hash function and prove that the algorithm realizes it up to collisions of the underlying string hash (Section~\ref{sec:hash-model}). Table~\ref{tab:overview} summarizes the hierarchy and its computational complexity, revealing a striking \emph{tractable valley}: the finest global equivalences are GI-hard, the coarsest walk-language equivalence is PSPACE-complete, and the three coinductive/quotient levels in the middle ($\eql$, $\equiv$, $\bisim$) admit near-linear cross-graph hashing. When outgoing edges are ordered by port, the upper end simplifies dramatically as well: reachable rooted isomorphism drops to linear time, and strongly connected components can be canonized in near-linear time whenever some unfolding class has constant size.
+For each scheme, we define the equivalence independently of the hash function and prove that the algorithm realizes it up to collisions of the underlying string hash (Section~\ref{sec:hash-model}). Table~\ref{tab:overview} summarizes the hierarchy and its computational complexity, revealing a striking \emph{tractable valley}: the finest global equivalences are GI-hard, the coarsest walk-language equivalence is PSPACE-complete, and the three coinductive/quotient levels in the middle ($\eql$, $\equiv$, $\bisim$) admit near-linear cross-graph hashing. When outgoing edges are ordered by port, both ends of the hierarchy simplify: reachable rooted isomorphism drops to linear time, strongly connected components can be canonized in near-linear time whenever some unfolding class has constant size, and port-aware bisimilarity and walk languages collapse into ordered unfolding isomorphism in $O((n+m)\log(n+m))$ time.
 
 \begin{table*}[t]
 \centering
-\caption{The seven-level hierarchy of vertex equivalences (finest to coarsest), corresponding hashing schemes, and running times (plus label and hashing costs) on a graph with $n$ vertices and $m$ edges (or $r$ reachable vertices and $e$ reachable edges for $\HO$). For ordered graphs, the first five levels form a parallel strict hierarchy; ordered bisimilarity coincides with $\equivO$, and walk languages ignore port order. For ordered $\HMg$, the bound is per SCC $S$, where $n_S = |S|$, $m_S = \sum_{x\in S} d(x)$, and $c_S \le n_S$ is the size of a smallest $\equivO$-class in the relabeled component.}
+\caption{The seven-level hierarchy of vertex equivalences (finest to coarsest), corresponding hashing schemes, and running times (plus label and hashing costs) on a graph with $n$ vertices and $m$ edges (or $r$ reachable vertices and $e$ reachable edges for $\HO$). For ordered graphs, the first five levels form a parallel strict hierarchy, while port-aware bisimilarity and port-and-label walk-language equivalence both collapse into $\equivO$ (Section~\ref{sec:outgoing-ordered-edge-graphs}). For ordered $\HMg$, the bound is per SCC $S$, where $n_S = |S|$, $m_S = \sum_{x\in S} d(x)$, and $c_S \le n_S$ is the size of a smallest $\equivO$-class in the relabeled component.}
 \label{tab:overview}
 \footnotesize
 \setlength{\tabcolsep}{4pt}
@@ -180,11 +180,11 @@ Equivalence & Scheme & Unordered time & Ordered time & Result \\
 \midrule
 Global rooted iso ($\iso$ / $\isoO$) & $\HN$ & GI-hard & GI-hard & Thm.~\ref{thm:digraphnodehashcorrect}, Obs.~\ref{obs:ordered-gi} \\
 Reachable rooted iso & $\HO$ (ord.) & GI-hard & $O(r+e)$ & Thm.~\ref{thm:orderedhash} \\
-Global Merkle ($\eqg$ / $\eqgO$) & $\HMg$ & GI-hard / SCC & $O((n_S+m_S)(\log(n_S+m_S)+c_S))$ & Cor.~\ref{cor:merkle-global}, Thm.~\ref{thm:scc-ordered} \\
+Global Merkle ($\eqg$ / $\eqgO$) & $\HMg$ & GI-hard per SCC & $O((n_S+m_S)(\log(n_S+m_S)+c_S))$ & Cor.~\ref{cor:merkle-global}, Thm.~\ref{thm:scc-ordered} \\
 Local Merkle ($\eql$ / $\eqlO$) & $\HMl$ & $O((n+m)\log(n+m))$ & $O((n+m)\log(n+m))$ & Cor.~\ref{cor:merkle-local}, Thm.~\ref{thm:ordered-local} \\
 Unfolding iso ($\equiv$ / $\equivO$) & $\HL$ & $O((n+m)\log(n+m))$ & $O((n+m)\log(n+m))$ & Thms.~\ref{thm:localhashcorrect}, \ref{thm:ordered-local} \\
-Bisimilarity ($\bisim$) & $\HB$ & $O((n+m)\log n)$ & (coincides with $\equivO$) & Thm.~\ref{thm:bisimhash} \\
-Walk language ($\mathrm{Lang}$) & --- & PSPACE-complete & PSPACE-complete & Obs.~\ref{obs:pspace} \\
+Bisimilarity ($\bisim$) & $\HB$ & $O((n+m)\log n)$ & $O((n+m)\log(n+m))$ & Thms.~\ref{thm:bisimhash}, \ref{thm:ordered-local} \\
+Walk language ($\mathrm{Lang}$) & $\HL$ (ord.) & PSPACE-complete & $O((n+m)\log(n+m))$ & Obs.~\ref{obs:pspace}, Thm.~\ref{thm:ordered-local} \\
 \bottomrule
 \end{tabular}
 \end{table*}
@@ -939,7 +939,7 @@ u\eqlO v
 \;\Rightarrow\;
 u\equivO v,
 \]
-separated by the same unlabeled examples (panels~1--4 of Figure~\ref{fig:hierarchy-separations}, with ports ordered left to right).
+separated by the same unlabeled examples (panels~1--4 of Figure~\ref{fig:hierarchy-separations}, with ports ordered left to right). Because outgoing ports are deterministic, port-aware bisimilarity and port-and-label walk-language equivalence (where walks record both port numbers and vertex labels, as in a partial deterministic automaton) both collapse into $\equivO$ and are realized in $O((n+m)\log(n+m))$ time by Theorem~\ref{thm:ordered-local}. By contrast, walk languages that record only vertex labels ignore port order and remain PSPACE-complete (Observation~\ref{obs:pspace}).
 
 \paragraph{Ordered local hashing.} Section~\ref{sec:local-graph-hashing} adapts to ordered graphs with three substitutions:
 \begin{itemize}[leftmargin=*,nosep]
