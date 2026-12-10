@@ -894,10 +894,10 @@ In the dihash library, Step~1 uses the canonical Hopcroft refinement of the orde
 
 \begin{obs}
 \label{obs:ordered-gi}
-Isomorphism of ordered digraphs is at least as hard as isomorphism of digraphs, even for unlabeled acyclic ordered digraphs in which every node has out-degree $0$ or $2$. A canonization of such ordered digraphs yields a canonization of vertex-labeled multidigraphs with linear overhead.
+Isomorphism of ordered digraphs is at least as hard as isomorphism of digraphs, even for acyclic ordered digraphs in which every node has out-degree $0$ or $2$. A canonization of such ordered digraphs yields a canonization of vertex-labeled multidigraphs with linear overhead.
 \end{obs}
 \begin{proof}
-Given a vertex-labeled multidigraph $D$, form an acyclic ordered digraph $D'$ with a sink labeled $L(v)$ for each vertex $v$, and a vertex with out-sequence $s(e)=(a,b)$ and a fixed label for each edge occurrence $e=(a,b)$. This takes linear time. An ordered isomorphism $D_1'\to D_2'$ preserves out-degrees and hence the two vertex types, and it preserves original labels and ordered endpoint pairs $(a,b)$, so restricting to sinks induces an isomorphism $D_1\to D_2$; conversely, any isomorphism $D_1\to D_2$ extends to $D_1'\to D_2'$ by matching parallel edge occurrences. If $D$ is unlabeled ($L$ constant), then $D'$ is unlabeled as well. To decode a canonical copy of $D'$, number the original vertices in sink order, restore their labels, and emit an edge from the first to the second target of each edge vertex, in linear time.
+Given a vertex-labeled multidigraph $D$, form an acyclic ordered digraph $D'$ with a sink labeled $(\mathsf{v},L(v))$ for each vertex $v$, and a vertex labeled $\mathsf{e}$ with out-sequence $s(e)=(a,b)$ for each edge occurrence $e=(a,b)$. This takes linear time. An ordered isomorphism $D_1'\to D_2'$ preserves the two vertex types, original labels, and ordered endpoint pairs $(a,b)$, so restricting to sinks induces an isomorphism $D_1\to D_2$; conversely, any isomorphism $D_1\to D_2$ extends to $D_1'\to D_2'$ by matching parallel edge occurrences. (Unlabeled inputs take $L$ constant.) To decode a canonical copy of $D'$, number the original vertices in sink order, restore their labels, and emit an edge from the first to the second target of each edge vertex, in linear time.
 \end{proof}
 
 \section{Application Sketch}
