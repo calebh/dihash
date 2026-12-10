@@ -166,7 +166,7 @@ For directed graphs with cycles, however, this recursion is not well founded. Mo
   \;\Rightarrow\; \mathrm{Lang}_{G_1}(u)=\mathrm{Lang}_{G_2}(v).
 \end{aligned}
 \]
-For each scheme, we define the equivalence independently of the hash function and prove that the algorithm realizes it up to collisions of the underlying string hash (Section~\ref{sec:hash-model}). Table~\ref{tab:overview} summarizes the hierarchy and its computational complexity, revealing a striking \emph{tractable valley}: the finest global equivalences are GI-hard, the coarsest walk-language equivalence is PSPACE-complete, and the three coinductive/quotient levels in the middle ($\eql$, $\equiv$, $\bisim$) admit near-linear cross-graph hashing. When outgoing edges are ordered by port, both ends of the hierarchy simplify: reachable rooted isomorphism drops to linear time, strongly connected components can be canonized in near-linear time whenever some unfolding class has constant size, and port-aware bisimilarity and walk languages collapse into ordered unfolding isomorphism in $O((n+m)\log(n+m))$ time.
+For each scheme, we define the equivalence independently of the hash function and prove that the algorithm realizes it up to collisions of the underlying string hash (Section~\ref{sec:hash-model}). Table~\ref{tab:overview} summarizes the hierarchy and its computational complexity, revealing a striking \emph{tractable valley}: the finest global equivalences are GI-hard, the coarsest walk-language equivalence is PSPACE-complete, and the three coinductive/quotient levels in the middle ($\eql$, $\equiv$, $\bisim$) admit near-linear cross-graph hashing. When outgoing edges are ordered by port, both ends of the hierarchy simplify: reachable rooted isomorphism drops to linear time per node, strongly connected components can be canonized in near-linear time whenever some unfolding class has constant size, and port-aware bisimilarity and walk languages collapse into ordered unfolding isomorphism in $O((n+m)\log(n+m))$ time.
 
 \begin{table*}[t]
 \centering
@@ -179,7 +179,7 @@ For each scheme, we define the equivalence independently of the hash function an
 Equivalence & Scheme & Unordered time & Ordered time & Result \\
 \midrule
 Global rooted iso ($\iso$ / $\isoO$) & $\HN$ & GI-hard & GI-hard & Thm.~\ref{thm:digraphnodehashcorrect}, Obs.~\ref{obs:ordered-gi} \\
-Reachable rooted iso & $\HO$ (ord.) & GI-hard & $O(r+e)$ & Thm.~\ref{thm:orderedhash} \\
+Reachable rooted iso & $\HO$ (ord.) & GI-hard & $O(r+e)$ per node & Thm.~\ref{thm:orderedhash} \\
 Global Merkle ($\eqg$ / $\eqgO$) & $\HMg$ & GI-hard per SCC & $O((n_S+m_S)(\log(n_S+m_S)+c_S))$ & Cor.~\ref{cor:merkle-global}, Thm.~\ref{thm:scc-ordered} \\
 Local Merkle ($\eql$ / $\eqlO$) & $\HMl$ & $O((n+m)\log(n+m))$ & $O((n+m)\log(n+m))$ & Cor.~\ref{cor:merkle-local}, Thm.~\ref{thm:ordered-local} \\
 Unfolding iso ($\equiv$ / $\equivO$) & $\HL$ & $O((n+m)\log(n+m))$ & $O((n+m)\log(n+m))$ & Thms.~\ref{thm:localhashcorrect}, \ref{thm:ordered-local} \\
