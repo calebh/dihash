@@ -134,7 +134,7 @@ Unauthorized reproduction of this article is prohibited}}
 %Copyright retained by principal author's organization}}
 
 \begin{abstract}
-Merkle hashing gives compositional content addressing for trees and acyclic graphs, but fails on directed graphs with cycles, where multiple notions of vertex equivalence naturally arise. We study structural hashing of vertex-labeled directed graphs and prove exact characterizations of hash equality, up to collisions of the underlying string hash, across a strict hierarchy of equivalences: from global isomorphism and automorphism orbits, through global and local Merkle equivalences, down to unfolding isomorphism and bisimilarity. To handle cycles, we introduce a general Merkle construction that hashes each strongly connected component (SCC) and recurses over the acyclic condensation graph, proving correctness for any relabeling-invariant component equivalence and characterizing the local Merkle equivalence via SCC-annotated unfoldings. Applying the local Merkle hash with canonical color refinement to the unfolding or bisimulation quotient yields cross-graph comparable hashes in $O((n+m)\log(n+m))$ time for unfolding isomorphism and $O((n+m)\log n)$ time for bisimilarity on graphs with $n$ vertices and $m$ edges, as well as $O((n+m)\log(n+m))$-time hashes for strong bisimilarity on finite action-labeled transition systems. For graphs with ordered outgoing edges, we give linear-time rooted hashing, $O((n+m)\log(n+m))$-time ordered unfolding hashing, and canonization (with automorphism orbits) of strongly connected graphs in $O((n+m)\log(n+m)+c(n+m))$ time, where $c$ is the size of a canonically chosen smallest unfolding-equivalence class. We also observe, as consequences of known results, that canonizing general ordered digraphs is GI-hard and that hashing vertices by their walk languages is PSPACE-hard. We accompany these results with an implementation, brute-force correctness checks, scaling benchmarks, and a content-addressed website application sketch.
+Merkle hashing gives compositional content addressing for trees and acyclic graphs, but fails on directed graphs with cycles, where multiple notions of vertex equivalence naturally arise. We study structural hashing of vertex-labeled directed graphs and prove exact characterizations of hash equality, up to collisions of the underlying string hash, across a strict seven-level hierarchy of equivalences: from global isomorphism and automorphism orbits, through global and local Merkle equivalences, down to unfolding isomorphism, bisimilarity, and walk-language equivalence. To handle cycles, we introduce a general Merkle construction that hashes each strongly connected component (SCC) and recurses over the acyclic condensation graph, proving correctness for any relabeling-invariant component equivalence and characterizing the local Merkle equivalence via SCC-annotated unfoldings. Applying the local Merkle hash with canonical color refinement to the unfolding or bisimulation quotient yields cross-graph comparable hashes in $O((n+m)\log(n+m))$ time for unfolding isomorphism and $O((n+m)\log n)$ time for bisimilarity on graphs with $n$ vertices and $m$ edges, as well as $O((n+m)\log(n+m))$-time hashes for strong bisimilarity on finite action-labeled transition systems. For graphs with ordered outgoing edges, we give linear-time rooted hashing, $O((n+m)\log(n+m))$-time ordered unfolding hashing, and canonization (with automorphism orbits) of strongly connected graphs in $O((n+m)\log(n+m)+c(n+m))$ time, where $c$ is the size of a canonically chosen smallest unfolding-equivalence class. We also observe, as consequences of known results, that canonizing general ordered digraphs is GI-hard and that hashing vertices by their walk languages is PSPACE-hard. We accompany these results with an implementation, brute-force correctness checks, scaling benchmarks, and a content-addressed website application sketch.
 \end{abstract}
 
 \section{Introduction}\label{sec:introduction}
@@ -154,24 +154,50 @@ Content-addressed storage identifies an object by a hash of its contents. For a 
   \]
   \end{algorithm}
 
-For directed graphs with cycles, however, this recursion is not well founded. More fundamentally, there is no single notion of when two graph vertices should be considered the same: an application may care about their positions in the graph as a whole, their reachable structure, or only the observations made by repeatedly following outgoing edges. In this paper we study a variety of hashing schemes for different notions of node equivalence. For each hashing scheme, we define this equivalence independently of the hash function, then prove that the algorithm realizes it, up to collisions of the underlying string hash (Section~\ref{sec:hash-model}). Each scheme makes different, explicitly stated choices about what should be preserved. Our paper is structured in the following sections, each addressing a different aspect of the problem:
+For directed graphs with cycles, however, this recursion is not well founded. More fundamentally, there is no single notion of when two graph vertices should be considered the same: an application may care about their positions in the graph as a whole, their reachable structure, or only the observations made by repeatedly following outgoing edges. In this paper we study a unified family of structural hashing schemes spanning a strict seven-level hierarchy of vertex equivalences (Theorem~\ref{thm:hierarchy}):
+\[
+\begin{aligned}
+(G_1,u)\iso(G_2,v)
+  &\;\Rightarrow\; (G_1[\Reach(u)],u)\iso(G_2[\Reach(v)],v)
+  \;\Rightarrow\; u\eqg v
+  \;\Rightarrow\; u\eql v \\
+  &\;\Rightarrow\; u\equiv v
+  \;\Rightarrow\; u\bisim v
+  \;\Rightarrow\; \mathrm{Lang}_{G_1}(u)=\mathrm{Lang}_{G_2}(v).
+\end{aligned}
+\]
+For each scheme, we define the equivalence independently of the hash function and prove that the algorithm realizes it up to collisions of the underlying string hash (Section~\ref{sec:hash-model}). Table~\ref{tab:overview} summarizes the hierarchy and its computational complexity, revealing a striking \emph{tractable valley}: the finest global equivalences are GI-hard, the coarsest walk-language equivalence is PSPACE-complete, and the three coinductive/quotient levels in the middle ($\eql$, $\equiv$, $\bisim$) admit near-linear cross-graph hashing. When outgoing edges are ordered by port, the upper end simplifies dramatically as well: reachable rooted isomorphism drops to linear time, and strongly connected components can be canonized in near-linear time whenever some unfolding class has constant size.
 
-\begin{itemize}
-  \item \textbf{Global Hashing} (Section~\ref{sec:global-graph-hashing}) --- for use cases where the \textit{global} structure of the digraph is of importance. Two graphs hash equally if and only if they are isomorphic, and two nodes hash equally if and only if some isomorphism of their graphs maps one onto the other; in particular, nodes in the same automorphism orbit hash equally.
-  \item \textbf{Merkle Graph Hashing} (Section~\ref{sec:merkle-graph-hashing}) --- for use cases where graphs are hashed recursively, or are built up over time. We hash strongly connected components individually with a component hash, then recurse over the acyclic condensation graph, and characterize precisely which nodes receive equal hashes for any component hash. With the global node hash of each component this gives an equivalence that lies strictly between rooted isomorphism and unfolding isomorphism.
-  \item \textbf{Local Hashing} (Section~\ref{sec:local-graph-hashing}) --- for use cases where observers can only observe \textit{local} information by traversing from a node to a neighbor on an outgoing edge. Two nodes hash equally if and only if the (potentially infinite) trees obtained by unfolding the graph from them are isomorphic. We obtain this hash from the Merkle construction, with a canonical local component hash, applied to the quotient of the graph by unfolding isomorphism. Our algorithm for this construction runs in $O((n+m)\log(n+m))$ time. We also give a variation for bisimulation which runs in $O((n+m)\log n)$ time. Additionally, we observe that hashing the language of vertex walks is PSPACE-hard, a consequence of the PSPACE-completeness of NFA equivalence. The local hashing in this section was inspired by bisimulation and co-inductive representations of finite directed graphs~\cite{bisimulation_book,coinductive_graphs}.
-  \item \textbf{Ordered Outgoing Edges} (Section~\ref{sec:outgoing-ordered-edge-graphs}) --- in many practical applications the outgoing edges from a node are ordered. We use this additional structure to obtain linear-time node hashes. For strongly connected graphs, we give an algorithm for computing both a canonical order and orbit partition in $O((n+m)\log(n+m))$ time when some unfolding-equivalence class has constant size, and $O(n(n+m))$ time in the worst case. This algorithm can then be plugged into our Merkle hashing approach to obtain an efficient global Merkle hash. We observe that for generic ordered digraphs, canonization is as hard as for unordered graphs, as for finite automata.
-\end{itemize}
+\begin{table*}[t]
+\centering
+\caption{The seven-level hierarchy of vertex equivalences (finest to coarsest), corresponding hashing schemes, and running times (plus label and hashing costs) on a graph with $n$ vertices and $m$ edges (or $r$ reachable vertices and $e$ reachable edges for $\HO$). For ordered graphs, the first five levels form a parallel strict hierarchy; ordered bisimilarity coincides with $\equivO$, and walk languages ignore port order. For ordered $\HMg$, the bound is per SCC $S$, where $n_S = |S|$, $m_S = \sum_{x\in S} d(x)$, and $c_S \le n_S$ is the size of a smallest $\equivO$-class in the relabeled component.}
+\label{tab:overview}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lllll@{}}
+\toprule
+Equivalence & Scheme & Unordered time & Ordered time & Result \\
+\midrule
+Global rooted iso ($\iso$ / $\isoO$) & $\HN$ & GI-hard & GI-hard & Thm.~\ref{thm:digraphnodehashcorrect}, Obs.~\ref{obs:ordered-gi} \\
+Reachable rooted iso & $\HO$ (ord.) & GI-hard & $O(r+e)$ & Thm.~\ref{thm:orderedhash} \\
+Global Merkle ($\eqg$ / $\eqgO$) & $\HMg$ & GI-hard / SCC & $O((n_S+m_S)(\log(n_S+m_S)+c_S))$ & Cor.~\ref{cor:merkle-global}, Thm.~\ref{thm:scc-ordered} \\
+Local Merkle ($\eql$ / $\eqlO$) & $\HMl$ & $O((n+m)\log(n+m))$ & $O((n+m)\log(n+m))$ & Cor.~\ref{cor:merkle-local}, Thm.~\ref{thm:ordered-local} \\
+Unfolding iso ($\equiv$ / $\equivO$) & $\HL$ & $O((n+m)\log(n+m))$ & $O((n+m)\log(n+m))$ & Thms.~\ref{thm:localhashcorrect}, \ref{thm:ordered-local} \\
+Bisimilarity ($\bisim$) & $\HB$ & $O((n+m)\log n)$ & (coincides with $\equivO$) & Thm.~\ref{thm:bisimhash} \\
+Walk language ($\mathrm{Lang}$) & --- & PSPACE-complete & PSPACE-complete & Obs.~\ref{obs:pspace} \\
+\bottomrule
+\end{tabular}
+\end{table*}
 
-One common theme throughout this paper is reliance on conversion of graphs to \textit{canonical form}. If two graphs (or nodes within them) can be converted to a canonical form, we can serialize the canonical form and pass it through an ordinary string hashing function. We distinguish carefully between the hash of an entire graph and the hash of a specific node within a graph. Our general strategy for computing the hash of a specific node is to combine the overall graph hash with the node's position in canonical order, taking care that this position accounts for any symmetry present in the graph (two nodes may be identical modulo automorphism).
+One common theme throughout this paper is reliance on conversion of graphs to \textit{canonical form}: serializing a canonical form and passing it through a string hash yields an isomorphism-invariant digest. We distinguish carefully between the hash of an entire graph and the hash of a specific node within a graph, combining the graph hash with the node's position in canonical order while accounting for automorphism symmetry (or eliminating non-trivial automorphisms by passing to a quotient).
 
-\subsection{Our Contributions}
+\subsection{Our Contributions and Paper Organization}
 \begin{enumerate}[leftmargin=*,nosep]
-  \item \textbf{Global and SCC-based Merkle hashing framework.} We formalize orbit-based global node hashing (Theorems~\ref{thm:digraphhashcorrect} and~\ref{thm:digraphnodehashcorrect}) and introduce a general SCC-based Merkle construction parameterized by an arbitrary component hash (Algorithm~\ref{alg:merklegraphhash}). We prove exact correctness up to hash collisions for any relabeling-invariant component equivalence (Theorem~\ref{thm:merkle}), characterize the local Merkle equivalence via SCC-annotated unfoldings (Proposition~\ref{prop:annotated}), and locate global and local Merkle equivalence strictly between rooted reachable-subgraph isomorphism and unfolding isomorphism (Proposition~\ref{prop:merkle-position}).
-  \item \textbf{Near-linear cross-graph hashing for unfolding isomorphism and bisimilarity.} Applying the local Merkle hash with canonical color refinement to the unfolding or bisimulation quotient yields cross-graph comparable hashes realizing unfolding isomorphism in $O((n+m)\log(n+m))$ time (Theorems~\ref{thm:local-component} and~\ref{thm:localhashcorrect}) and bisimilarity in $O((n+m)\log n)$ time (Theorem~\ref{thm:bisimhash}), plus label and hashing costs. By reduction to vertex-labeled graphs, this also gives $O((n+m)\log(n+m))$-time hashes for strong bisimilarity on general finite action-labeled transition systems (Corollary~\ref{cor:action-bisimhash}). This partially addresses a question raised by Blaauwbroek, Ol{\v{s}}{\'{a}}k and Geuvers~\cite{blaauwbroek2024hashing} on finite action-labeled transition systems.
-  \item \textbf{Complexity barriers.} We record observations based on existing results that two natural generalizations are intractable: canonizing general ordered digraphs is GI-hard (Observation~\ref{obs:ordered-gi}), and hashing vertices by their walk languages is PSPACE-hard (Observation~\ref{obs:pspace}).
-  \item \textbf{Fast algorithms for graphs with ordered outgoing edges.} Exploiting port order, we give a linear-time $O(r+e)$ hash for rooted ordered isomorphism of reachable subgraphs (Theorem~\ref{thm:orderedhash}), adapt local and Merkle hashing to ordered unfoldings in $O((n+m)\log(n+m))$ time (Theorem~\ref{thm:ordered-local}), and canonize strongly connected ordered digraphs---computing both canonical form and automorphism orbits---in $O((n+m)\log(n+m)+c(n+m))$ time, where $c$ is the size of a smallest unfolding-equivalence class (Theorem~\ref{thm:scc-ordered}), adapting a strategy of Oury, Pedersen and Petersen for site graphs~\cite{oury2013site}.
-  \item \textbf{Implementation, verification, and application.} We provide the open-source dihash library implementing all schemes, validate them against brute-force equivalence checks across over $600{,}000$ node pairs with zero disagreements, benchmark scaling up to $64{,}000$ vertices (Section~\ref{sec:experiments}), and sketch a content-addressed hyperlinked website architecture built on ordered local Merkle hashing (Section~\ref{sec:application}).
+  \item \textbf{Global hashing and SCC-based Merkle framework (Sections~\ref{sec:global-graph-hashing}--\ref{sec:merkle-graph-hashing}).} We formalize orbit-based global graph and node hashing (Theorems~\ref{thm:digraphhashcorrect} and~\ref{thm:digraphnodehashcorrect}) and introduce a general SCC-based Merkle construction parameterized by an arbitrary component hash (Algorithm~\ref{alg:merklegraphhash}), proving exact correctness up to hash collisions for any relabeling-invariant component equivalence (Theorem~\ref{thm:merkle}).
+  \item \textbf{Near-linear cross-graph hashing for local Merkle equivalence, unfolding isomorphism, and bisimilarity (Section~\ref{sec:local-graph-hashing}).} Inspired by bisimulation and coinductive graph representations~\cite{bisimulation_book,coinductive_graphs}, we characterize local Merkle equivalence via SCC-annotated unfoldings (Proposition~\ref{prop:annotated}) and show that applying $\HMl$ with canonical color refinement to the unfolding or bisimulation quotient yields cross-graph comparable hashes in $O((n+m)\log(n+m))$ time for unfolding isomorphism (Theorems~\ref{thm:local-component} and~\ref{thm:localhashcorrect}) and $O((n+m)\log n)$ time for bisimilarity (Theorem~\ref{thm:bisimhash}), plus label and hashing costs. By reduction to vertex-labeled graphs, this also gives $O((n+m)\log(n+m))$-time hashes for strong bisimilarity on general finite action-labeled transition systems (Corollary~\ref{cor:action-bisimhash}), partially addressing a question of Blaauwbroek, Ol{\v{s}}{\'{a}}k and Geuvers~\cite{blaauwbroek2024hashing}.
+  \item \textbf{Strict hierarchy and complexity boundaries (Sections~\ref{sec:local-graph-hashing}--\ref{sec:outgoing-ordered-edge-graphs}).} We prove that all seven vertex equivalences above form a strict implication chain, even on unlabeled simple digraphs (Theorem~\ref{thm:hierarchy}), and record complexity barriers showing that canonizing general ordered digraphs is GI-hard (Observation~\ref{obs:ordered-gi}) and deciding walk-language equality is PSPACE-complete (Observation~\ref{obs:pspace}).
+  \item \textbf{Fast algorithms for graphs with ordered outgoing edges (Section~\ref{sec:outgoing-ordered-edge-graphs}).} Exploiting port order, we give a linear-time $O(r+e)$ hash for rooted ordered isomorphism of reachable subgraphs (Theorem~\ref{thm:orderedhash}), adapt local and Merkle hashing to ordered unfoldings in $O((n+m)\log(n+m))$ time (Theorem~\ref{thm:ordered-local}), and canonize strongly connected ordered digraphs---computing both canonical form and automorphism orbits---in $O((n+m)\log(n+m)+c(n+m))$ time, where $c$ is the size of a smallest $\equivO$-class (Theorem~\ref{thm:scc-ordered}), adapting a strategy of Oury, Pedersen and Petersen for site graphs~\cite{oury2013site}.
+  \item \textbf{Application, implementation, and empirical evaluation (Sections~\ref{sec:application} and~\ref{sec:experiments}).} We sketch a content-addressed hyperlinked website architecture built on ordered local Merkle hashing, provide the open-source dihash library implementing all schemes, validate them against brute-force equivalence checks across over $600{,}000$ node pairs with zero disagreements, and benchmark scaling up to $64{,}000$ vertices.
 \end{enumerate}
 
 \section{Preliminaries}
@@ -406,7 +432,7 @@ Let $h_1=\HM(G_1,\textproc{comp\_hash})$ and $h_2=\HM(G_2,\textproc{comp\_hash})
 $\HMg$ realizes $\eqg$ on labeled digraphs (Definition~\ref{def:correct}), and in particular in the ideal hash model.
 \end{cor}
 
-Spelled out, $u\eqg v$ if and only if there is a bijection $\phi:\Scc(u)\to \Scc(v)$ with $\phi(u)=v$ that is a label-preserving isomorphism of the induced subgraphs and, for every $x\in \Scc(u)$, matches the external successors of $x$ bijectively with $\eqg$-equivalent external successors of $\phi(x)$. The global variant thus respects the full structure inside each component, including automorphisms and incoming edges inside the component. Proposition~\ref{prop:merkle-position} in Section~\ref{sec:local-merkle} places $\eqg$ between rooted isomorphism of reachable subgraphs and isomorphism of unfoldings.
+Spelled out, $u\eqg v$ if and only if there is a bijection $\phi:\Scc(u)\to \Scc(v)$ with $\phi(u)=v$ that is a label-preserving isomorphism of the induced subgraphs and, for every $x\in \Scc(u)$, matches the external successors of $x$ bijectively with $\eqg$-equivalent external successors of $\phi(x)$. The global variant thus respects the full structure inside each component, including automorphisms and incoming edges inside the component. Theorem~\ref{thm:hierarchy} in Section~\ref{sec:hierarchy} places $\eqg$ inside the full seven-level hierarchy of vertex equivalences, strictly between rooted isomorphism of reachable subgraphs and local Merkle equivalence.
 
 \paragraph{Complexity and incrementality.} Computing the SCCs takes $O(n+m)$ time, and each component is relabeled and hashed once. The total cost is $O((n+m)\log(n+m))$ for collecting and ordering the external hash multisets, plus $\sum_S c(S)$, where $c(S)$ is the cost of the component hash on the relabeled component $G'$ of $S$, plus label and hashing costs. For the global variant, $c(S)$ is the cost of Algorithm~\ref{alg:digraph-node-hash} on $S$, which is GI-hard in general. The local variant of Section~\ref{sec:local-merkle} runs in $O((n+m)\log(n+m))$ time, and Section~\ref{sec:outgoing-ordered-edge-graphs} gives the costs for ordered graphs. As with Merkle trees, an edit can affect only the hashes of the modified SCC and components that can reach it (recomputing SCC membership when the edges change). Adding a new node whose edges point only to existing nodes creates a new singleton SCC and leaves all existing hashes unchanged. Merkle hashes deliberately forget whether subgraphs below a component are shared, exactly as Merkle trees and Merkle DAGs do in git and IPFS.
 
@@ -632,28 +658,20 @@ Marks depend only on the endpoints of each step, so the subtree of $\UnfA(G,u)$ 
 ($\Leftarrow$) An isomorphism $\sigma$ of the annotated unfoldings maps internal children to internal children, so it restricts to an isomorphism $\tau$ of the internal parts preserving $L$. For a tree node $w$ ending at $x$ with $\sigma(w)$ ending at $x'$, $\sigma$ maps the external children of $w$ bijectively onto those of $\sigma(w)$, with isomorphic annotated subtrees. By the induction hypothesis the corresponding external successors are $\eql$-equivalent, so $X^{\approx}(x)=X^{\approx}(x')$. Thus $\tau$ preserves $L^{\approx}$, and $u\eql v$.
 \end{proof}
 
-\begin{prop}
-\label{prop:merkle-position}
+\begin{lemma}
+\label{lem:merkle-chain}
 For nodes $u$ of $G_1$ and $v$ of $G_2$,
 \[
-(G_1[\Reach(u)],u)\iso(G_2[\Reach(v)],v) \;\Rightarrow\; u\eqg v \;\Rightarrow\; u\eql v \;\Rightarrow\; \Unf(G_1,u)\iso\Unf(G_2,v),
+(G_1[\Reach(u)],u)\iso(G_2[\Reach(v)],v) \;\Rightarrow\; u\eqg v \;\Rightarrow\; u\eql v \;\Rightarrow\; u\equiv v.
 \]
-and none of the converse implications holds.
-\end{prop}
+\end{lemma}
 \begin{proof}
-A rooted isomorphism of reachable subgraphs maps SCCs to SCCs, so it witnesses Definition~\ref{def:merkle-eq} for $\eqg$ at every level. For the second implication, proceed by induction on height. If $\phi$ is a rooted isomorphism witnessing $u\eqg v$, then $\phi$ preserves the labels $L^{\approx}$ defined with $\eql$ as well. This holds because, by the induction hypothesis, a matching of external successors by $\eqg$-equivalent nodes is also a matching by $\eql$-equivalent nodes. A rooted isomorphism induces an isomorphism of unfoldings, so $u\eql v$. The third implication follows from Proposition~\ref{prop:annotated} by forgetting the marks.
-
-For strictness, all nodes in the following examples carry the same label.
-\begin{itemize}
-  \item \emph{First implication.} Let $x\to p$, $x\to q$, $p\to z$ and $q\to z$, and compare with the same graph in which $z$ is replaced by two copies $z_1,z_2$ with $p\to z_1$ and $q\to z_2$. The nodes $x$ are $\eqg$-equivalent, since all SCCs are singletons and the external multisets agree, but the reachable subgraphs have $4$ and $5$ nodes.
-  \item \emph{Second implication.} A node with a self-loop and a node on a $2$-cycle are $\eql$-equivalent, since both internal unfoldings are infinite paths without external edges. They are not $\eqg$-equivalent, since their SCCs have different sizes.
-  \item \emph{Third implication.} A node $u$ with a self-loop, and a node $v$ whose only edge leads to a node $w$ with a self-loop, have isomorphic unfoldings (infinite paths). They are not $\eql$-equivalent, because the first step from $u$ is internal and the first step from $v$ is external.
-\end{itemize}
+A rooted isomorphism of reachable subgraphs maps SCCs to SCCs, so it witnesses Definition~\ref{def:merkle-eq} for $\eqg$ at every height. For the second implication, proceed by induction on height: if $\phi$ is a rooted isomorphism witnessing $u\eqg v$, then by the induction hypothesis a matching of external edges by $\eqg$-equivalent targets is also a matching by $\eql$-equivalent targets, so $\phi$ induces an isomorphism of the relabeled unfoldings and $u\eql v$. The third implication follows from Proposition~\ref{prop:annotated} by forgetting the internal/external marks.
 \end{proof}
 
 \begin{remark}[Hashing on the original graph and on the quotient]
 \label{rem:compositional}
-In the third example of Proposition~\ref{prop:merkle-position}, the global and local Merkle hashes distinguish $u$ from $v$ in the ideal model, because the self-loop of $u$ stays within its SCC and the edge from $v$ leaves its SCC. The local hash of Section~\ref{sec:all-nodes} realizes plain unfolding isomorphism by applying the Merkle recursion to the condensation of the unfolding quotient. There, $u$, and $v$ together with $w$, each become a single vertex with a self-loop, so $u$ and $v$ receive the same local hash.
+As shown in Theorem~\ref{thm:hierarchy} (Figure~\ref{fig:hierarchy-separations}, panel~4), a node $u$ with a self-loop and a node $v$ whose only edge leads to a node $w$ with a self-loop (all with the same label) have isomorphic unfoldings, yet the global and local Merkle hashes distinguish $u$ from $v$ in the ideal model because the self-loop of $u$ stays within its SCC whereas the edge from $v$ leaves its SCC. The local hash of Section~\ref{sec:all-nodes} realizes plain unfolding isomorphism by applying the Merkle recursion to the condensation of the unfolding quotient: there, $u$, and $v$ together with $w$, each become a single vertex with a self-loop, so $u$ and $v$ receive the same local hash.
 \end{remark}
 
 The global variant retains the full structure inside each cycle; it suits applications that must distinguish, for example, a single self-referencing node from a cycle of identical nodes. The local variant retains only what can be observed by following edges, together with whether each edge leaves its component. It runs in $O((n+m)\log(n+m))$ time in every case, plus label and hashing costs, while the global variant can be much slower (Section~\ref{sec:experiments}). Nodes merged by the local variant cannot be told apart by any traversal that also observes whether each edge leaves its component (Proposition~\ref{prop:annotated}); nodes with isomorphic unfoldings may still be separated (Remark~\ref{rem:compositional}). The local variant is the one used in Section~\ref{sec:application}.
@@ -679,7 +697,7 @@ If a graph is not strongly connected, the canonical order of its whole quotient 
 For vertices $A$ and $B$ of unfolding quotients $Q_1$ and $Q_2$, the following are equivalent: $A\equiv B$; $A\eqg B$; and $A\eql B$. In particular, $\HMl$ realizes unfolding isomorphism on unfolding quotients (and more generally on reduced labeled multidigraphs).
 \end{cor}
 \begin{proof}
-If $A\equiv B$, Lemmas~\ref{lem:quotient} and~\ref{lem:reduced-iso} give an isomorphism between the sub-multigraphs induced on $\Reach(A)$ and $\Reach(B)$ that maps $A$ to $B$, so $A\eqg B$ and $A\eql B$ by Proposition~\ref{prop:merkle-position}. Conversely, $A\eqg B$ implies $A\eql B$, which implies $A\equiv B$ by the same proposition. The last statement follows from Corollary~\ref{cor:merkle-local}.
+If $A\equiv B$, Lemmas~\ref{lem:quotient} and~\ref{lem:reduced-iso} give an isomorphism between the sub-multigraphs induced on $\Reach(A)$ and $\Reach(B)$ that maps $A$ to $B$, so $A\eqg B$ and $A\eql B$ by Lemma~\ref{lem:merkle-chain}. Conversely, $A\eqg B$ implies $A\eql B$, which implies $A\equiv B$ by the same lemma. The last statement follows from Corollary~\ref{cor:merkle-local}.
 \end{proof}
 
 \begin{theorem}[Correctness of the local hash]
@@ -723,7 +741,7 @@ $\HB$ realizes bisimilarity (Definition~\ref{def:correct}). In particular, in th
 \begin{proof}
 Let $Q_1,Q_2$ be the bisimulation quotients of $G_1,G_2$, with quotient maps $C_1,C_2$. Since every vertex is bisimilar to its class, $u\bisim v$ if and only if $C_1(u)\bisim C_2(v)$.
 
-We claim that for vertices $A\in V_{Q_1}$ and $B\in V_{Q_2}$, $A\bisim B$ if and only if $A\eql B$. If $A\eql B$, then $A\equiv B$ by Proposition~\ref{prop:merkle-position}, and unfolding isomorphism implies bisimilarity: given an isomorphism $\tau:\Unf(Q_1,A)\to\Unf(Q_2,B)$, the relation pairing the end vertices of $w$ and $\tau(w)$ across all walks $w$ from $A$ is a bisimulation relating $A$ and $B$. Thus $A\bisim B$. Conversely, suppose $A\bisim B$. By induction along walks using clauses~(b) and~(c), every vertex of $\Reach(A)$ is bisimilar to a vertex of $\Reach(B)$, and vice versa. Since distinct vertices of the same bisimulation quotient are not bisimilar, $\bisim$ restricts to a label-preserving bijection $g:\Reach(A)\to\Reach(B)$ with $g(A)=B$. For any $X,Z\in\Reach(A)$, if $X\to Z$ in $Q_1$ then $g(X)$ has a successor bisimilar to $Z$, which must be $g(Z)$; symmetrically, every edge $g(X)\to g(Z)$ in $Q_2$ comes from an edge $X\to Z$ in $Q_1$. Because $Q_1$ and $Q_2$ are simple digraphs, $g$ is an isomorphism $(Q_1[\Reach(A)],A)\to(Q_2[\Reach(B)],B)$, whence $A\eql B$ by Proposition~\ref{prop:merkle-position}.
+We claim that for vertices $A\in V_{Q_1}$ and $B\in V_{Q_2}$, $A\bisim B$ if and only if $A\eql B$. If $A\eql B$, then $A\equiv B$ by Lemma~\ref{lem:merkle-chain}, and unfolding isomorphism implies bisimilarity: given an isomorphism $\tau:\Unf(Q_1,A)\to\Unf(Q_2,B)$, the relation pairing the end vertices of $w$ and $\tau(w)$ across all walks $w$ from $A$ is a bisimulation relating $A$ and $B$. Thus $A\bisim B$. Conversely, suppose $A\bisim B$. By induction along walks using clauses~(b) and~(c), every vertex of $\Reach(A)$ is bisimilar to a vertex of $\Reach(B)$, and vice versa. Since distinct vertices of the same bisimulation quotient are not bisimilar, $\bisim$ restricts to a label-preserving bijection $g:\Reach(A)\to\Reach(B)$ with $g(A)=B$. For any $X,Z\in\Reach(A)$, if $X\to Z$ in $Q_1$ then $g(X)$ has a successor bisimilar to $Z$, which must be $g(Z)$; symmetrically, every edge $g(X)\to g(Z)$ in $Q_2$ comes from an edge $X\to Z$ in $Q_1$. Because $Q_1$ and $Q_2$ are simple digraphs, $g$ is an isomorphism $(Q_1[\Reach(A)],A)\to(Q_2[\Reach(B)],B)$, whence $A\eql B$ by Lemma~\ref{lem:merkle-chain}.
 
 By Corollary~\ref{cor:merkle-local}, $\HMl$ realizes $\eql$, which coincides with $\bisim$ on vertices of bisimulation quotients by the claim. Computing the bisimilarity classes and the quotient makes no calls to $\mathcal{H}$, so, as in the proof of Theorem~\ref{thm:localhashcorrect}, $\HB$ realizes $\bisim$; in the ideal hash model, $\HB(G_1)[u]=\HB(G_2)[v]$ if and only if $u\bisim v$.
 
@@ -737,6 +755,143 @@ Finite transition systems with $n$ states and $m$ action-labeled transitions adm
 \begin{proof}
 Replace each transition $p\xrightarrow{a}q$ by a path $p\to t\to q$ through a fresh vertex $t$ with label $(\textsf{action},a)$. Give each original state $p$ label $(\textsf{state},L(p))$, using a common observation when the states carry no labels. A strong bisimulation on the original systems extends to the expanded graphs by relating intermediate vertices with equal action labels and related targets. Conversely, a bisimulation on the expanded graphs restricts to a strong bisimulation on the original states. A match for the first edge of an expanded transition must have the same action label, and a match for the second edge must relate the original targets. Both directions of transition matching follow in this way. The expanded graph has $n+m$ vertices and $2m$ edges, so Theorem~\ref{thm:bisimhash} gives the claimed bound.
 \end{proof}
+
+\subsection{Strict hierarchy of vertex equivalences.}
+\label{sec:hierarchy}
+Putting together the equivalences of Sections~\ref{sec:global-graph-hashing}--\ref{sec:local-graph-hashing} yields a strict seven-level hierarchy.
+
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}[
+  >={Stealth[length=1.8mm,width=1.3mm]},
+  x=1.0cm, y=1.0cm,
+  sv/.style={circle,draw=black!75,line width=0.5pt,minimum size=4.6mm,
+             inner sep=0pt,font=\scriptsize,fill=white},
+  sr/.style={sv,fill=blue!15},
+  se/.style={->,draw=black!75,line width=0.55pt},
+  pbox/.style={draw=black!20,rounded corners=3pt,fill=black!2,line width=0.4pt},
+  plab/.style={font=\footnotesize,anchor=north}
+]
+% ---- Row 1: Panels (1), (2), (3) ----
+% Panel 1: Global vs Reachable
+\begin{scope}[shift={(0,0)}]
+  \draw[pbox] (-2.1,-1.45) rectangle (2.1,1.15);
+  \node[sr] (u1) at (-1.1,0.0) {$u$};
+  \node[sv] (w1) at ( 0.3,0.0) {$w$};
+  \node[sr] (v1) at ( 1.4,0.0) {$v$};
+  \draw[se] (w1) -- (v1);
+  \node[plab] at (0,-0.95) {(1) Global $\not\Leftarrow$ Reachable};
+\end{scope}
+
+% Panel 2: Reachable vs Global Merkle
+\begin{scope}[shift={(4.7,0)}]
+  \draw[pbox] (-2.3,-1.45) rectangle (2.3,1.15);
+  % diamond
+  \node[sr] (u2) at (-1.35, 0.72) {$u$};
+  \node[sv] (p2) at (-1.90, 0.12) {$p$};
+  \node[sv] (q2) at (-0.80, 0.12) {$q$};
+  \node[sv] (z2) at (-1.35,-0.48) {$z$};
+  \draw[se] (u2) -- (p2); \draw[se] (u2) -- (q2);
+  \draw[se] (p2) -- (z2); \draw[se] (q2) -- (z2);
+  % tree
+  \node[sr] (v2)  at ( 1.15, 0.72) {$v$};
+  \node[sv] (p2b) at ( 0.55, 0.12) {$p'$};
+  \node[sv] (q2b) at ( 1.75, 0.12) {$q'$};
+  \node[sv] (z2a) at ( 0.55,-0.48) {$z_1$};
+  \node[sv] (z2b) at ( 1.75,-0.48) {$z_2$};
+  \draw[se] (v2) -- (p2b); \draw[se] (v2) -- (q2b);
+  \draw[se] (p2b) -- (z2a); \draw[se] (q2b) -- (z2b);
+  \node[plab] at (0,-0.95) {(2) Reachable $\not\Leftarrow {\eqg}$};
+\end{scope}
+
+% Panel 3: Global Merkle vs Local Merkle
+\begin{scope}[shift={(9.4,0)}]
+  \draw[pbox] (-2.1,-1.45) rectangle (2.1,1.15);
+  \node[sr] (u3) at (-1.0, 0.0) {$u$};
+  \draw[se] (u3) to[out=135,in=45,looseness=7,min distance=4.5mm] (u3);
+  \node[sr] (v3) at ( 0.4, 0.0) {$v$};
+  \node[sv] (w3) at ( 1.5, 0.0) {$w$};
+  \draw[se] (v3) to[bend left=22] (w3);
+  \draw[se] (w3) to[bend left=22] (v3);
+  \node[plab] at (0,-0.95) {(3) ${\eqg} \not\Leftarrow {\eql}$};
+\end{scope}
+
+% ---- Row 2: Panels (4), (5), (6) ----
+% Panel 4: Local Merkle vs Unfolding
+\begin{scope}[shift={(0,-2.95)}]
+  \draw[pbox] (-2.1,-1.45) rectangle (2.1,1.15);
+  \node[sr] (u4) at (-1.1, 0.0) {$u$};
+  \draw[se] (u4) to[out=135,in=45,looseness=7,min distance=4.5mm] (u4);
+  \node[sr] (v4) at ( 0.15, 0.0) {$v$};
+  \node[sv] (w4) at ( 1.20, 0.0) {$w$};
+  \draw[se] (v4) -- (w4);
+  \draw[se] (w4) to[out=45,in=-45,looseness=7,min distance=4.5mm] (w4);
+  \node[plab] at (0,-0.95) {(4) ${\eql} \not\Leftarrow {\equiv}$};
+\end{scope}
+
+% Panel 5: Unfolding vs Bisimilarity
+\begin{scope}[shift={(4.7,-2.95)}]
+  \draw[pbox] (-2.3,-1.45) rectangle (2.3,1.15);
+  \node[sr] (u5) at (-1.2, 0.55) {$u$};
+  \node[sv] (z5) at (-1.2,-0.35) {$z$};
+  \draw[se] (u5) -- (z5);
+  \node[sr] (v5)  at ( 1.1, 0.55) {$v$};
+  \node[sv] (z5a) at ( 0.5,-0.35) {$z_1$};
+  \node[sv] (z5b) at ( 1.7,-0.35) {$z_2$};
+  \draw[se] (v5) -- (z5a); \draw[se] (v5) -- (z5b);
+  \node[plab] at (0,-0.95) {(5) ${\equiv} \not\Leftarrow {\bisim}$};
+\end{scope}
+
+% Panel 6: Bisimilarity vs Walk language
+\begin{scope}[shift={(9.4,-2.95)}]
+  \draw[pbox] (-2.1,-1.45) rectangle (2.1,1.15);
+  \node[sr] (u6) at (-1.25, 0.72) {$u$};
+  \node[sv] (p6) at (-1.25, 0.12) {$p$};
+  \node[sv] (r6) at (-1.25,-0.48) {$r$};
+  \draw[se] (u6) -- (p6); \draw[se] (p6) -- (r6);
+  \node[sr] (v6)  at ( 0.95, 0.72) {$v$};
+  \node[sv] (q6a) at ( 0.35, 0.12) {$q_1$};
+  \node[sv] (q6b) at ( 1.55, 0.12) {$q_2$};
+  \node[sv] (r6b) at ( 1.55,-0.48) {$r'$};
+  \draw[se] (v6) -- (q6a); \draw[se] (v6) -- (q6b); \draw[se] (q6b) -- (r6b);
+  \node[plab] at (0,-0.95) {(6) ${\bisim} \not\Leftarrow \mathrm{Lang}$};
+\end{scope}
+\end{tikzpicture}
+\caption{Six pairs of unlabeled simple digraphs (all vertices carry the same label $a$; shaded vertices $u$ and $v$ are the compared roots) demonstrating that every implication in Theorem~\ref{thm:hierarchy} is strict.}
+\label{fig:hierarchy-separations}
+\end{figure*}
+
+\begin{theorem}[Strict hierarchy of vertex equivalences]
+\label{thm:hierarchy}
+For vertices $u$ of $G_1$ and $v$ of $G_2$,
+\[
+\begin{aligned}
+(G_1,u)\iso(G_2,v)
+  &\;\Rightarrow\; (G_1[\Reach(u)],u)\iso(G_2[\Reach(v)],v)
+  \;\Rightarrow\; u\eqg v
+  \;\Rightarrow\; u\eql v \\
+  &\;\Rightarrow\; u\equiv v
+  \;\Rightarrow\; u\bisim v
+  \;\Rightarrow\; \mathrm{Lang}_{G_1}(u)=\mathrm{Lang}_{G_2}(v),
+\end{aligned}
+\]
+and none of the six converse implications holds, even on unlabeled simple digraphs.
+\end{theorem}
+\begin{proof}
+For the first implication, an isomorphism $\phi:G_1\to G_2$ with $\phi(u)=v$ maps $\Reach(u)$ bijectively onto $\Reach(v)$ and restricts to a rooted isomorphism of the induced reachable subgraphs. The next three implications are Lemma~\ref{lem:merkle-chain}. The fifth implication ($u\equiv v\Rightarrow u\bisim v$) was shown in the proof of Theorem~\ref{thm:bisimhash}: pairing the endpoints of $w$ and $\tau(w)$ across all walks $w$ from $u$ under an unfolding isomorphism $\tau:\Unf(G_1,u)\to\Unf(G_2,v)$ defines a bisimulation relating $u$ and $v$. For the sixth implication, let $\mathcal{R}$ be a bisimulation with $u\mathcal{R}v$; repeated application of clause~(b) along any walk $u=x_0\to\dots\to x_k$ in $G_1$ produces a walk $v=y_0\to\dots\to y_k$ in $G_2$ with $x_i\mathcal{R}y_i$ and hence $L_1(x_i)=L_2(y_i)$ for all $i$, so $\mathrm{Lang}_{G_1}(u)\subseteq\mathrm{Lang}_{G_2}(v)$, and clause~(c) gives the reverse inclusion.
+
+For strictness, all nodes in the six pairs of Figure~\ref{fig:hierarchy-separations} carry the same label $a$:
+\begin{enumerate}[leftmargin=*,nosep]
+  \item \emph{Global vs.\ reachable.} An isolated vertex $u$, and a sink $v$ with an incoming edge $w\to v$, have isomorphic reachable subgraphs (a single sink), but $|V(G_1)|=1\ne 2=|V(G_2)|$. (Figure~\ref{fig:breaksymmetry} shows the same phenomenon inside a single graph.)
+  \item \emph{Reachable vs.\ $\eqg$.} The diamond $u\to p,q\to z$ and the tree $v\to p'\to z_1$, $v\to q'\to z_2$ satisfy $u\eqg v$ because all SCCs are singletons and the external multisets agree, but their reachable subgraphs have $4$ and $5$ nodes.
+  \item \emph{$\eqg$ vs.\ $\eql$.} A node $u$ with a self-loop and a node $v$ on a $2$-cycle $v\to w\to v$ satisfy $u\eql v$ because both internal unfoldings are infinite paths without external edges, but $u\not\eqg v$ since their SCCs have sizes $1$ and $2$.
+  \item \emph{$\eql$ vs.\ $\equiv$.} A node $u$ with a self-loop and a node $v$ with $v\to w$ and $w\to w$ have isomorphic unfoldings (infinite paths), but $u\not\eql v$ since the first step from $u$ is internal and the first step from $v$ is external.
+  \item \emph{$\equiv$ vs.\ $\bisim$.} A node $u$ with one edge $u\to z$ and a node $v$ with two edges $v\to z_1$, $v\to z_2$ (all sinks) are bisimilar, but their unfoldings have root out-degrees $1$ and $2$.
+  \item \emph{$\bisim$ vs.\ $\mathrm{Lang}$.} The path $u\to p\to r$ and the fork $v\to q_1$, $v\to q_2\to r'$ both have walk language $\{a,aa,aaa\}$, but $u\not\bisim v$ because $v$'s successor $q_1$ is a sink whereas $u$'s only successor $p$ has an outgoing edge.
+\end{enumerate}
+\end{proof}
+
+Notice the computational profile along this chain (Table~\ref{tab:overview}): the finest three levels are GI-hard in general (reachable rooted isomorphism coincides with global rooted isomorphism on strongly connected graphs), the three middle levels ($\eql$, $\equiv$, $\bisim$) admit near-linear cross-graph hashing, and coarsening one step further to walk languages jumps to PSPACE-completeness (Observation~\ref{obs:pspace}). Section~\ref{sec:outgoing-ordered-edge-graphs} shows how port order reshapes the upper end of this hierarchy.
 
 \section{Outgoing Ordered Edge Graphs}
 \label{sec:outgoing-ordered-edge-graphs}
@@ -772,7 +927,19 @@ $\HO$ hashes the reachable subgraph rather than the unfolding: a self-loop and a
 \[
 X(x) \gets \big[\,(h[y]~\textbf{if}~y\notin S~\textbf{else}~\star)~\textbf{for}~y~\textbf{in}~s(x)\,\big],
 \]
-where the placeholder $\star$ is encoded distinctly from all hashes, and $G'$ in Line~\ref{line:merkle-G} keeps the internal successors of each $x\in S$ in port order. Together, $X(x)$ and the internal out-sequence record every port's position and target. Replacing multisets by these sequences (choosing $\chi$ with values distinct from $\star$) in Definition~\ref{def:merkle-eq} defines the ordered Merkle equivalences $\eqgO$ (for rooted ordered isomorphism) and $\eqlO$ (for ordered unfolding isomorphism $\equivO$); Theorem~\ref{thm:merkle} and Propositions~\ref{prop:annotated}--\ref{prop:merkle-position} carry over verbatim, with successors matched port by port.
+where the placeholder $\star$ is encoded distinctly from all hashes, and $G'$ in Line~\ref{line:merkle-G} keeps the internal successors of each $x\in S$ in port order. Together, $X(x)$ and the internal out-sequence record every port's position and target. Replacing multisets by these sequences (choosing $\chi$ with values distinct from $\star$) in Definition~\ref{def:merkle-eq} defines the ordered Merkle equivalences $\eqgO$ (for rooted ordered isomorphism) and $\eqlO$ (for ordered unfolding isomorphism $\equivO$); Theorem~\ref{thm:merkle}, Proposition~\ref{prop:annotated}, and Lemma~\ref{lem:merkle-chain} carry over verbatim, with successors matched port by port. The first five levels of Theorem~\ref{thm:hierarchy} therefore yield a parallel strict hierarchy for ordered digraphs,
+\[
+(G_1,u)\isoO(G_2,v)
+\;\Rightarrow\;
+(G_1[\Reach(u)],u)\isoO(G_2[\Reach(v)],v)
+\;\Rightarrow\;
+u\eqgO v
+\;\Rightarrow\;
+u\eqlO v
+\;\Rightarrow\;
+u\equivO v,
+\]
+separated by the same unlabeled examples (panels~1--4 of Figure~\ref{fig:hierarchy-separations}, with ports ordered left to right).
 
 \paragraph{Ordered local hashing.} Section~\ref{sec:local-graph-hashing} adapts to ordered graphs with three substitutions:
 \begin{itemize}[leftmargin=*,nosep]
@@ -1063,7 +1230,7 @@ We implemented the algorithms of this paper in the dihash Python library\footnot
   \item rooted ordered isomorphism, by simultaneous traversal;
   \item global Merkle equivalence, by a direct implementation of Definition~\ref{def:merkle-eq}.
 \end{itemize}
-For Table~\ref{tab:validation} we ran these comparisons on 3000 random pairs of labeled graphs per scheme, each with 1--6 nodes, edge probability $0.15$, $0.3$ or $0.45$, self-loops allowed, and one or two labels. In $40\%$ of the pairs the second graph is a copy of the first with renamed nodes and a random insertion order. Where marked, the scheme was also compared on 3000 further pairs of multidigraphs, in which some nodes have parallel edges and ordered graphs link to the same target more than once. Every pair of nodes of the two graphs was compared, and no disagreement was found. The test suite also confirms the separating examples of Proposition~\ref{prop:merkle-position} and the orbits of Figure~\ref{fig:orbitexample}. It checks that the canonical refinement is invariant under renumbering of the nodes, and that $\HL$, $\HB$ and the ordered local hash do not change when a node is split into two copies that share its outgoing edges and divide its incoming edges, which preserves all unfoldings. The local Merkle hash is checked in this way only when the graph stays strongly connected, since a split can move a copy out of its SCC and change its local Merkle hash (Remark~\ref{rem:compositional}).
+For Table~\ref{tab:validation} we ran these comparisons on 3000 random pairs of labeled graphs per scheme, each with 1--6 nodes, edge probability $0.15$, $0.3$ or $0.45$, self-loops allowed, and one or two labels. In $40\%$ of the pairs the second graph is a copy of the first with renamed nodes and a random insertion order. Where marked, the scheme was also compared on 3000 further pairs of multidigraphs, in which some nodes have parallel edges and ordered graphs link to the same target more than once. Every pair of nodes of the two graphs was compared, and no disagreement was found. The test suite also confirms the Merkle separating examples of Theorem~\ref{thm:hierarchy} (panels~2--4 of Figure~\ref{fig:hierarchy-separations}) and the orbits of Figure~\ref{fig:orbitexample}. It checks that the canonical refinement is invariant under renumbering of the nodes, and that $\HL$, $\HB$ and the ordered local hash do not change when a node is split into two copies that share its outgoing edges and divide its incoming edges, which preserves all unfoldings. The local Merkle hash is checked in this way only when the graph stays strongly connected, since a split can move a copy out of its SCC and change its local Merkle hash (Remark~\ref{rem:compositional}).
 
 \begin{table}[t]
 \centering
@@ -1123,7 +1290,7 @@ perm.  & 64000 & 64000 & 0.330 & 0.473 & 0.458 & 1.712 & 1.890 & --     & -- \\
   \item 9.19 $\equiv$ classes (local hash);
   \item 7.78 $\bisim$ classes (bisimulation hash).
 \end{itemize}
-This is consistent with the implications rooted isomorphism $\Rightarrow$ $\eqg$ $\Rightarrow$ $\eql$ $\Rightarrow$ $\equiv$ $\Rightarrow$ $\bisim$ (Proposition~\ref{prop:merkle-position} and Section~\ref{sec:local-graph-hashing}). The gaps show that the choice of equivalence matters in practice even on small random graphs.
+This is consistent with the strict hierarchy of Theorem~\ref{thm:hierarchy} (rooted isomorphism $\Rightarrow$ $\eqg$ $\Rightarrow$ $\eql$ $\Rightarrow$ $\equiv$ $\Rightarrow$ $\bisim$). The gaps show that the choice of equivalence matters in practice even on small random graphs.
 
 \section{Conclusion}
 \label{sec:conclusion}
