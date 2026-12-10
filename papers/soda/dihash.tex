@@ -154,7 +154,7 @@ Content-addressed storage identifies an object by a hash of its contents. For a 
   \]
   \end{algorithm}
 
-For directed graphs with cycles, however, this recursion is not well founded. More fundamentally, there is no single notion of when two graph vertices should be considered the same: an application may care about their positions in the graph as a whole, their reachable structure, or only the observations made by repeatedly following outgoing edges. In this paper we study a unified family of structural hashing schemes spanning a strict seven-level hierarchy of vertex equivalences (Theorem~\ref{thm:hierarchy}):
+For directed graphs with cycles, however, this recursion is not well founded. More fundamentally, there is no single notion of when two graph vertices should be considered the same: an application may care about their positions in the graph as a whole, their reachable structure, or only the observations made by repeatedly following outgoing edges. For example, in a content-addressed static website whose pages link to one another in cycles (Section~\ref{sec:application}), links appear in document order and a visitor only observes the pages reached by clicking links; an ordered, SCC-incremental Merkle hash preserves that observable behavior while keeping digests stable under local edits. In this paper we study a unified family of structural hashing schemes spanning a strict seven-level hierarchy of vertex equivalences (Theorem~\ref{thm:hierarchy}):
 \[
 \begin{aligned}
 (G_1,u)\iso(G_2,v)
@@ -678,7 +678,105 @@ The global variant retains the full structure inside each cycle; it suits applic
 
 \subsection{Hashing all nodes.}
 \label{sec:all-nodes}
-If a graph is not strongly connected, the canonical order of its whole quotient also depends on vertices that a node cannot reach, so the hash of the node would not be determined by its unfolding. The local Merkle hash avoids this, but by Remark~\ref{rem:compositional} it also distinguishes nodes by the marks of their annotated unfoldings. We therefore apply it to the quotient, where the marks make no difference (Corollary~\ref{cor:quotient-merkle}). Algorithm~\ref{alg:local-node-hash} gives the pseudo-code.
+If a graph is not strongly connected, the canonical order of its whole quotient also depends on vertices that a node cannot reach, so the hash of the node would not be determined by its unfolding. The local Merkle hash avoids this, but by Remark~\ref{rem:compositional} it also distinguishes nodes by the marks of their annotated unfoldings. We therefore apply it to the quotient, where the marks make no difference (Corollary~\ref{cor:quotient-merkle}). Figure~\ref{fig:quotient-pipeline} illustrates the full pipeline, and Algorithm~\ref{alg:local-node-hash} gives the pseudo-code.
+
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}[
+  >={Stealth[length=2mm,width=1.4mm]},
+  x=1.0cm, y=1.0cm,
+  qv/.style={circle,draw=black!75,line width=0.55pt,minimum size=6.2mm,
+             inner sep=0pt,font=\small},
+  qa/.style={qv,fill=blue!14},
+  qb/.style={qv,fill=orange!20},
+  qe/.style={->,draw=black!75,line width=0.65pt},
+  scc/.style={draw=black!40,dashed,rounded corners=5pt,line width=0.5pt},
+  steparr/.style={-{Stealth[length=2.8mm,width=2.2mm]},draw=black!60,line width=0.9pt},
+  title/.style={font=\footnotesize\bfseries,anchor=north},
+  note/.style={font=\scriptsize,align=center,anchor=north,text=black!75}
+]
+
+% ---- Stage 1: Original graph G ----
+\begin{scope}[shift={(0,0)}]
+  % SCC boxes (drawn first, behind nodes)
+  \draw[scc] (-2.10, 0.28) rectangle (-1.10, 1.44);
+  \draw[scc] (-0.52, 0.28) rectangle ( 2.12, 1.44);
+  \draw[scc] (-1.00,-1.44) rectangle ( 0.00,-0.28);
+  \draw[scc] ( 1.10,-1.44) rectangle ( 2.10,-0.28);
+
+  \node[qa] (a0) at (-1.60, 0.72) {$x$};
+  \node[qa] (a1) at ( 0.00, 0.72) {$x$};
+  \node[qa] (a2) at ( 1.60, 0.72) {$x$};
+  \node[qb] (b1) at (-0.50,-0.72) {$y$};
+  \node[qb] (b2) at ( 1.60,-0.72) {$y$};
+
+  % vertex names cleanly inside SCC boxes
+  \node[font=\scriptsize,above=0.4mm of a0] {$a_0$};
+  \node[font=\scriptsize,above=0.4mm of a1] {$a_1$};
+  \node[font=\scriptsize,above=0.4mm of a2] {$a_2$};
+  \node[font=\scriptsize,below=0.4mm of b1] {$b_1$};
+  \node[font=\scriptsize,below=0.4mm of b2] {$b_2$};
+
+  \draw[qe] (a0) -- (a1);
+  \draw[qe] (a1) to[bend left=18] (a2);
+  \draw[qe] (a2) to[bend left=18] (a1);
+  \draw[qe] (a0) -- (b1);
+  \draw[qe] (a1) -- (b1);
+  \draw[qe] (a2) -- (b2);
+
+  \node[title] at (0.0,-1.65) {(1) Input graph $G$};
+  \node[note]  at (0.0,-2.08) {4 SCCs (dashed), 2 $\equiv$-classes (color)\\$a_0 \not\eql a_1$; $\{a_1,a_2\}$ symmetric};
+\end{scope}
+
+% Arrow 1 -> 2
+\draw[steparr] (2.45,0.0) -- (3.85,0.0)
+  node[midway,above=1mm,font=\scriptsize]{quotient}
+  node[midway,below=1mm,font=\scriptsize]{$Q = G/{\equiv}$};
+
+% ---- Stage 2: Unfolding quotient Q ----
+\begin{scope}[shift={(5.4,0)}]
+  \draw[scc] (-0.95, 0.28) rectangle (0.75, 1.56);
+  \draw[scc] (-0.95,-1.18) rectangle (0.75,-0.28);
+
+  \node[qa] (A) at (0.0, 0.72) {$x$};
+  \node[qb] (B) at (0.0,-0.72) {$y$};
+  \node[font=\scriptsize,left=1.2mm of A] {$A$};
+  \node[font=\scriptsize,left=1.2mm of B] {$B$};
+
+  \draw[qe] (A) to[out=135,in=45,looseness=6.5,min distance=5.5mm] (A);
+  \draw[qe] (A) -- (B);
+
+  \node[title] at (-0.1,-1.65) {(2) Quotient $Q$};
+  \node[note]  at (-0.1,-2.08) {$A=\{a_0,a_1,a_2\},\ B=\{b_1,b_2\}$\\reduced: trivial $\Aut$, $\mu_Q=1$};
+\end{scope}
+
+% Arrow 2 -> 3
+\draw[steparr] (6.55,0.0) -- (7.95,0.0)
+  node[midway,above=1mm,font=\scriptsize]{Merkle}
+  node[midway,below=1mm,font=\scriptsize]{$\HMl(Q)$};
+
+% ---- Stage 3: Bottom-up Merkle hashing on condensation of Q ----
+\begin{scope}[shift={(10.65,0)}]
+  % bottom SCC box
+  \node[draw=orange!65!black,fill=orange!12,rounded corners=3pt,
+        inner xsep=6pt,inner ysep=4pt,font=\scriptsize,align=left] (sB) at (0,-0.72)
+    {\textbf{SCC $\{B\}$ (ht 0):}\\$L'(B)=(y,\emptyset) \;\mapsto\; h[B]$};
+  % top SCC box
+  \node[draw=blue!65!black,fill=blue!10,rounded corners=3pt,
+        inner xsep=6pt,inner ysep=4pt,font=\scriptsize,align=left] (sA) at (0, 0.72)
+    {\textbf{SCC $\{A\}$ (ht 1):}\\$L'(A)=(x,\mset{h[B]})$, loop $\;\mapsto\; h[A]$};
+  % upward recursion arrow
+  \draw[->,draw=black!60,line width=0.7pt] (sB.north) -- (sA.south)
+    node[midway,right=1mm,font=\scriptsize,text=black!70]{pass $h[B]$};
+
+  \node[title] at (0.0,-1.65) {(3) Bottom-up $\HMl(Q)$};
+  \node[note]  at (0.0,-2.08) {lift back via $C$: $\HL(G)$ gives\\$h[A]$ to $a_0,a_1,a_2$ and $h[B]$ to $b_1,b_2$};
+\end{scope}
+
+\end{tikzpicture}
+\caption{How the local hash $\HL(G)$ (Algorithm~\ref{alg:local-node-hash}) computes cross-graph comparable hashes for unfolding isomorphism. In $G$, the nodes $a_0,a_1,a_2$ have isomorphic unfoldings (blue) even though $a_0$ sits in a separate SCC from the symmetric $2$-cycle $\{a_1,a_2\}$. Passing to the unfolding quotient $Q=G/{\equiv}$ collapses both the symmetry and the SCC boundary while preserving edge multiplicities per representative ($\mu_Q(A,A)=\mu_Q(A,B)=1$). Running $\HMl(Q)$ sinks-first over the condensation of $Q$ then hashes each reduced SCC without orbit computation and lifts the digests back to $G$.}
+\label{fig:quotient-pipeline}
+\end{figure*}
 
 \begin{algorithm}[t]
     \caption{Local Digraph Node Hash}\label{alg:local-node-hash}
