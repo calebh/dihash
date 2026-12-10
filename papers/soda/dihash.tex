@@ -524,8 +524,6 @@ i.e.\ the number of edges from a single representative of $A$ into $B$.
 
 This is \emph{not} the naive quotient that creates one edge $[u]\to[v]$ for every edge $(u,v)$ of $G$: that construction multiplies multiplicities by class sizes and does not preserve unfoldings. We call a labeled multidigraph \emph{reduced} if distinct vertices have non-isomorphic unfoldings.
 
-Reading $\mu(u,v)$ as a transition weight, Definition~\ref{def:quotient} is, up to the treatment of weights inside a block, the \emph{ordinary lumping} of Markov chain theory~\cite{buchholz1994exact}: stability requires the states of a block to have equal total weight into each block, and $\mu_Q$ is the lumped weight. The coarsest lumpable partition can be computed in $O(m\log n)$ time~\cite{derisavi2003optimal,valmari2010simple}; for hashing we additionally need canonical block numbers (Section~\ref{sec:canonical-refinement}).
-
 \begin{lemma}
 \label{lem:quotient}
 The multiplicities $\mu_Q$ do not depend on the chosen representatives, and $\Unf(Q,[u])\iso\Unf(G,u)$ for every $u \in V$. The quotient $Q$ is reduced, so its coarsest stable partition is discrete. Finally, $C$ maps every edge of $G$ to an edge of $Q$, so $Q$ is strongly connected if $G$ is.
