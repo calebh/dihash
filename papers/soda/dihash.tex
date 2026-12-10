@@ -365,7 +365,7 @@ A \emph{component equivalence} is an equivalence relation $\sim$ on pairs $(S,x)
 \end{enumerate}
 Here $f(S)$ replaces each vertex label $\ell$ by $f(\ell)$.
 
-The \emph{Merkle equivalence} $\approx$ of $\sim$ is defined on vertices $(G,u)$ of finite labeled multidigraphs by recursion on SCC height $k = 0,1,2,\dots$. Assume $\approx$ is already defined as an equivalence relation on all vertices of height less than $k$ (the empty set when $k=0$). For any two vertices $u,v$ of height at most $k$, let $Y$ be the finite set of all external successors of vertices in $\Scc(u)$ and $\Scc(v)$ (every $y\in Y$ has height less than $k$), and choose any map $\chi$ from $Y$ to encodable symbols that represents $\approx$ on $Y$:
+The \emph{Merkle equivalence} $\approx$ of $\sim$ is defined on vertices $(G,u)$ of finite labeled multidigraphs by recursion on SCC height $k = 0,1,2,\dots$. Assume $\approx$ is already defined as an equivalence relation on all vertices of height less than $k$ (the empty set when $k=0$). For any two vertices $u,v$ with $\max(\hgt(u),\hgt(v))=k$, let $Y$ be the finite set of all external successors of vertices in $\Scc(u)$ and $\Scc(v)$ (every $y\in Y$ has height less than $k$), and choose any map $\chi$ from $Y$ to encodable symbols that represents $\approx$ on $Y$:
 \[
 \chi(y) = \chi(y') \iff y \approx y' \qquad\text{for all } y,y'\in Y.
 \]
@@ -373,7 +373,7 @@ Relabel each vertex $x\in \Scc(u)\cup\Scc(v)$ by $L_\chi(x) = (L(x), X_\chi(x))$
 \[
 u \approx v \iff (C_\chi(u), u) \sim (C_\chi(v), v).
 \]
-This does not depend on the choice of $\chi$: if $\chi_1,\chi_2$ both represent $\approx$ on $Y$, then $\chi_1(y)\mapsto\chi_2(y)$ is a bijection $b:\chi_1(Y)\to\chi_2(Y)$, so $(\ell,X)\mapsto(\ell,b(X))$ is a common injective relabeling from $C_{\chi_1}(u),C_{\chi_1}(v)$ to $C_{\chi_2}(u),C_{\chi_2}(v)$, and properties~(1)--(2) give the same relation. Moreover, $\approx$ is an equivalence relation on vertices of height at most $k$: reflexivity and symmetry follow from $\sim$, and for transitivity on $u,v,w$ of height at most $k$, choosing a single map $\chi$ representing $\approx$ on the external successors of $\Scc(u)\cup\Scc(v)\cup\Scc(w)$ yields $(C_\chi(u),u)\sim(C_\chi(v),v)\sim(C_\chi(w),w)$.
+This does not depend on the choice of $\chi$: if $\chi_1,\chi_2$ both represent $\approx$ on $Y$, then $\chi_1(y)\mapsto\chi_2(y)$ is a bijection $b:\chi_1(Y)\to\chi_2(Y)$, so $(\ell,X)\mapsto(\ell,b(X))$ is a common injective relabeling from $C_{\chi_1}(u),C_{\chi_1}(v)$ to $C_{\chi_2}(u),C_{\chi_2}(v)$, and properties~(1)--(2) give the same relation. Moreover, $\approx$ is an equivalence relation on vertices of height at most $k$: reflexivity and symmetry follow from $\sim$, and for transitivity on $u,v,w$ of height at most $k$, choose a single map $\chi$ representing $\approx$ on the external successors of $\Scc(u)\cup\Scc(v)\cup\Scc(w)$. Since $C_\chi(x)$ depends only on the values of $\chi$ on the external successors of $\Scc(x)$, and the restriction of $\chi$ to the external successors of any two of these components represents $\approx$ there, this $\chi$ can be used for each of the three pairs, which yields $(C_\chi(u),u)\sim(C_\chi(v),v)\sim(C_\chi(w),w)$.
 
 When comparing two vertices $u$ and $v$, we fix such a map $\chi$ and write $X^{\approx}(x)$, $L^{\approx}(x)$, and $C^{\approx}(x)$ for $X_\chi(x)$, $L_\chi(x)$, and $C_\chi(x)$. We write $\eqg$ for the Merkle equivalence of rooted isomorphism.
 \end{defn}
