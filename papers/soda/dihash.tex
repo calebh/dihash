@@ -25,6 +25,7 @@
 \usepackage{textcomp}
 \usepackage{booktabs}
 \usepackage{hyperref}
+\usepackage{makecell}
 \usetikzlibrary{arrows.meta,backgrounds}
 \usetikzlibrary{arrows,automata}
 \usetikzlibrary{arrows.meta,positioning,decorations.pathreplacing}
@@ -86,7 +87,7 @@
 \newcommand{\HN}{\mathcal{H}_{N}}
 \newcommand{\HL}{\mathcal{H}_{L}}
 \newcommand{\HB}{\mathcal{H}_{B}}
-\newcommand{\HO}{\mathcal{H}_{O}}
+\newcommand{\HR}{\mathcal{H}_{R}}
 \newcommand{\HM}{\mathcal{H}_{M}}
 \newcommand{\HMg}{\mathcal{H}_{M}^{\mathrm{glob}}}
 \newcommand{\HMl}{\mathcal{H}_{M}^{\mathrm{loc}}}
@@ -154,7 +155,7 @@ Content-addressed storage identifies an object by a hash of its contents. For a 
   \]
   \end{algorithm}
 
-For directed graphs with cycles, however, this recursion is not well founded. More fundamentally, there is no single notion of when two graph vertices should be considered the same: an application may care about their positions in the graph as a whole, their reachable structure, or only the observations made by repeatedly following outgoing edges. For example, in a content-addressed static website whose pages link to one another in cycles (Section~\ref{sec:application}), links appear in document order and a visitor only observes the pages reached by clicking links; an ordered, SCC-incremental Merkle hash preserves that observable behavior while keeping digests stable under local edits. In this paper we study a unified family of structural hashing schemes spanning a strict seven-level hierarchy of vertex equivalences (Theorem~\ref{thm:hierarchy}):
+For directed graphs with cycles, however, this recursion is not well founded. More fundamentally, there is no single notion of when two graph vertices should be considered the same: an application may care about their positions in the graph as a whole, their reachable structure, or only the observations made by repeatedly following outgoing edges. In this paper we study a unified family of structural hashing schemes spanning a strict seven-level hierarchy of vertex equivalences (Theorem~\ref{thm:hierarchy}):
 \[
 \begin{aligned}
 (G_1,u)\iso(G_2,v)
@@ -170,7 +171,7 @@ For each scheme, we define the equivalence independently of the hash function an
 
 \begin{table*}[t]
 \centering
-\caption{The seven-level hierarchy of vertex equivalences (finest to coarsest), corresponding hashing schemes, and running times (plus label and hashing costs) on a graph with $n$ vertices and $m$ edges (or $r$ reachable vertices and $e$ reachable edges for $\HO$). For ordered graphs, the first five levels form a parallel strict hierarchy, while port-aware bisimilarity and port-and-label walk-language equivalence both collapse into $\equivO$ (Section~\ref{sec:outgoing-ordered-edge-graphs}). For ordered $\HMg$, the bound is per SCC $S$, where $n_S = |S|$, $m_S = \sum_{x\in S} d(x)$, and $c_S \le n_S$ is the size of a smallest $\equivO$-class in the relabeled component.}
+\caption{The seven-level hierarchy of vertex equivalences (finest to coarsest), corresponding hashing schemes, and running times (plus label and hashing costs) on a graph with $n$ vertices and $m$ edges (or $r$ reachable vertices and $e$ reachable edges for $\HR$). For ordered graphs, the first five levels form a parallel strict hierarchy, while port-aware bisimilarity and port-and-label walk-language equivalence both collapse into $\equivO$ (Section~\ref{sec:outgoing-ordered-edge-graphs}). For ordered $\HMg$, the bound is per SCC $S$, where $n_S = |S|$, $m_S = \sum_{x\in S} d(x)$, and $c_S \le n_S$ is the size of a smallest $\equivO$-class in the relabeled component.}
 \label{tab:overview}
 \footnotesize
 \setlength{\tabcolsep}{4pt}
@@ -179,8 +180,8 @@ For each scheme, we define the equivalence independently of the hash function an
 Equivalence & Scheme & Unordered time & Ordered time & Result \\
 \midrule
 Global rooted iso ($\iso$ / $\isoO$) & $\HN$ & GI-hard & GI-hard & Thm.~\ref{thm:digraphnodehashcorrect}, Obs.~\ref{obs:ordered-gi} \\
-Reachable rooted iso & $\HO$ (ord.) & GI-hard & $O(r+e)$ per node & Thm.~\ref{thm:orderedhash} \\
-Global Merkle ($\eqg$ / $\eqgO$) & $\HMg$ & GI-hard per SCC & $O((n_S+m_S)(\log(n_S+m_S)+c_S))$ & Cor.~\ref{cor:merkle-global}, Thm.~\ref{thm:scc-ordered} \\
+Reachable rooted iso & $\HR$ (ord.) & GI-hard & $O(r+e)$ per node & Thm.~\ref{thm:orderedhash} \\
+Global Merkle ($\eqg$ / $\eqgO$) & $\HMg$ & GI-hard per SCC & \makecell{$O((n_S+m_S)(\log(n_S+m_S)+c_S))$ \\ per SCC} & Cor.~\ref{cor:merkle-global}, Thm.~\ref{thm:scc-ordered} \\
 Local Merkle ($\eql$ / $\eqlO$) & $\HMl$ & $O((n+m)\log(n+m))$ & $O((n+m)\log(n+m))$ & Cor.~\ref{cor:merkle-local}, Thm.~\ref{thm:ordered-local} \\
 Unfolding iso ($\equiv$ / $\equivO$) & $\HL$ & $O((n+m)\log(n+m))$ & $O((n+m)\log(n+m))$ & Thms.~\ref{thm:localhashcorrect}, \ref{thm:ordered-local} \\
 Bisimilarity ($\bisim$) & $\HB$ & $O((n+m)\log n)$ & $O((n+m)\log(n+m))$ & Thms.~\ref{thm:bisimhash}, \ref{thm:ordered-local} \\
@@ -1005,13 +1006,13 @@ In many applications---such as links on a web page, fields of a record, or argum
         \item From the input node $u$, perform a depth-first search that explores the out-edges of each node in port order, numbering the reachable nodes $0,1,2,\dots$ in discovery (preorder) order.
         \item List the original labels in discovery order.
         \item For each node in discovery order, list its out-sequence as discovery numbers, \emph{keeping port order} (do not sort).
-        \item Return $\HO(G,u)=\mathcal{H}(\enc((\text{label list},\ \text{out-sequence list})))$.
+        \item Return $\HR(G,u)=\mathcal{H}(\enc((\text{label list},\ \text{out-sequence list})))$.
     \end{enumerate}
 \end{algorithm}
 
 \begin{theorem}
 \label{thm:orderedhash}
-$\HO$ realizes rooted ordered isomorphism of reachable subgraphs (Definition~\ref{def:correct}). In particular, in the ideal hash model, $\HO(G_1,u_1)=\HO(G_2,u_2)$ if and only if there is an ordered isomorphism $G_1[\Reach(u_1)]\to G_2[\Reach(u_2)]$ mapping $u_1$ to $u_2$. Writing $r=|\Reach(u)|$ and $e=\sum_{x\in\Reach(u)}d(x)$, it runs in $O(r+e)$ time, plus label and hashing costs.
+$\HR$ realizes rooted ordered isomorphism of reachable subgraphs (Definition~\ref{def:correct}). In particular, in the ideal hash model, $\HR(G_1,u_1)=\HR(G_2,u_2)$ if and only if there is an ordered isomorphism $G_1[\Reach(u_1)]\to G_2[\Reach(u_2)]$ mapping $u_1$ to $u_2$. Writing $r=|\Reach(u)|$ and $e=\sum_{x\in\Reach(u)}d(x)$, it runs in $O(r+e)$ time, plus label and hashing costs.
 \end{theorem}
 \begin{proof}
 ($\Leftarrow$) Because DFS follows ports deterministically, an ordered isomorphism $\psi$ commutes with every step of the search, preserving discovery numbers and hence the serialization.
@@ -1019,7 +1020,7 @@ $\HO$ realizes rooted ordered isomorphism of reachable subgraphs (Definition~\re
 Thus the pairs of lists coincide if and only if the rooted reachable subgraphs are ordered-isomorphic; they are computed without calls to $\mathcal{H}$, so Lemma~\ref{lem:canonical-hash} gives the claim.
 \end{proof}
 
-$\HO$ hashes the reachable subgraph rather than the unfolding: a self-loop and a $2$-cycle with identical labels have isomorphic unfoldings but different $\HO$ values. The unfolding-based relation uses \emph{ordered unfoldings} $\UnfO(G,u)$, where tree children are ordered by port and isomorphisms preserve port order; we write $u\equivO v$ when $\UnfO(G_1,u)$ and $\UnfO(G_2,v)$ are isomorphic. Viewing an ordered graph as a partial deterministic automaton whose input symbols are ports and whose state outputs are (label, out-degree) pairs, the classes of $\equivO$ are the states of the minimal automaton.
+$\HR$ hashes the reachable subgraph rather than the unfolding: a self-loop and a $2$-cycle with identical labels have isomorphic unfoldings but different $\HR$ values. The unfolding-based relation uses \emph{ordered unfoldings} $\UnfO(G,u)$, where tree children are ordered by port and isomorphisms preserve port order; we write $u\equivO v$ when $\UnfO(G_1,u)$ and $\UnfO(G_2,v)$ are isomorphic. Viewing an ordered graph as a partial deterministic automaton whose input symbols are ports and whose state outputs are (label, out-degree) pairs, the classes of $\equivO$ are the states of the minimal automaton.
 
 \paragraph{Merkle hashing of ordered graphs.} For ordered graphs, Line~\ref{line:merkle-X} of Algorithm~\ref{alg:merklegraphhash} becomes
 \[
@@ -1127,7 +1128,7 @@ In the dihash library, Step~1 uses the canonical Hopcroft refinement of the orde
   \label{fig:breaksymmetry}
   \end{figure*}
 
-\paragraph{Why only strongly connected graphs?} In a general digraph, incoming edges from outside $\Reach(v)$ can break symmetry between vertices with identical reachable subgraphs (Figure~\ref{fig:breaksymmetry}), so $\HO$ cannot determine global orbits. In fact, canonizing general ordered digraphs is GI-hard (Observation~\ref{obs:ordered-gi}, a variant of Booth's reduction for finite automata~\cite{booth1978isomorphism}). Fortunately, the Merkle construction of Section~\ref{sec:merkle-graph-hashing} only needs canonization on strongly connected components.
+\paragraph{Why only strongly connected graphs?} In a general digraph, incoming edges from outside $\Reach(v)$ can break symmetry between vertices with identical reachable subgraphs (Figure~\ref{fig:breaksymmetry}), so $\HR$ cannot determine global orbits. In fact, canonizing general ordered digraphs is GI-hard (Observation~\ref{obs:ordered-gi}, a variant of Booth's reduction for finite automata~\cite{booth1978isomorphism}). Fortunately, the Merkle construction of Section~\ref{sec:merkle-graph-hashing} only needs canonization on strongly connected components.
 
 \begin{obs}
 \label{obs:ordered-gi}
@@ -1352,17 +1353,17 @@ Ordered Merkle hashes, global and local$^*$ (Thm.~\ref{thm:merkle}, Prop.~\ref{p
 \end{tabular}
 \end{table}
 
-\paragraph{Scaling.} Table~\ref{tab:scaling} reports running times on three families of ordered digraphs. The random digraphs have two labels and $2n$ randomly drawn edges, with duplicates discarded and ports in order of insertion; they have a giant strongly connected component containing $63$--$65\%$ of the nodes. The second family is the directed $n$-cycle in which one node has a different label, a worst case for refinement by rounds of hashing, which needs $n-2$ rounds there. The third family is the worst case of Algorithm~\ref{alg:scc-outgoing-edges}: all labels are equal, the first port follows a random $n$-cycle and the second a random permutation, so every port permutes the nodes and all nodes lie in a single class of $\equivO$. For the random digraphs and the permutation digraphs we report the median over three graphs. The unordered hashes ignore the ports. From $n=4000$ on, when $n$ quadruples, the running time of every local hash, and of the local Merkle hashes, grows by a factor between $3.8$ and $7.7$, with median $5.2$, and graphs with $64{,}000$ nodes are hashed in at most $3.3$\,s. A running time of $n\log n$ would grow by a factor of about $4.6$ at these sizes and $n\log^2 n$ by about $5.2$ to $5.5$, so the timings match the $O((n+m)\log^2 n)$ sorting-based refinement of our implementation rather than the $O((n+m)\log(n+m))$ bound of the theorems. The largest factors come from the permutation digraphs with $4000$ nodes, which are hashed in about $0.01$\,s, where timing noise is large. Computing $\HO$ for every node runs a depth-first search from every node, and its running time grows by a factor of $16$ to $20$ when $n$ quadruples, i.e.\ quadratically. The global Merkle hash of an ordered graph runs Algorithm~\ref{alg:scc-outgoing-edges} on every component. On the random digraphs and on the cycle the classes $C$ are small, and this hash scales like the local hashes. On the permutation digraphs $C$ contains all $n$ nodes, and its running time grows quadratically, like that of $\HO$ for every node.
+\paragraph{Scaling.} Table~\ref{tab:scaling} reports running times on three families of ordered digraphs. The random digraphs have two labels and $2n$ randomly drawn edges, with duplicates discarded and ports in order of insertion; they have a giant strongly connected component containing $63$--$65\%$ of the nodes. The second family is the directed $n$-cycle in which one node has a different label, a worst case for refinement by rounds of hashing, which needs $n-2$ rounds there. The third family is the worst case of Algorithm~\ref{alg:scc-outgoing-edges}: all labels are equal, the first port follows a random $n$-cycle and the second a random permutation, so every port permutes the nodes and all nodes lie in a single class of $\equivO$. For the random digraphs and the permutation digraphs we report the median over three graphs. The unordered hashes ignore the ports. From $n=4000$ on, when $n$ quadruples, the running time of every local hash, and of the local Merkle hashes, grows by a factor between $3.8$ and $7.7$, with median $5.2$, and graphs with $64{,}000$ nodes are hashed in at most $3.3$\,s. A running time of $n\log n$ would grow by a factor of about $4.6$ at these sizes and $n\log^2 n$ by about $5.2$ to $5.5$, so the timings match the $O((n+m)\log^2 n)$ sorting-based refinement of our implementation rather than the $O((n+m)\log(n+m))$ bound of the theorems. The largest factors come from the permutation digraphs with $4000$ nodes, which are hashed in about $0.01$\,s, where timing noise is large. Computing $\HR$ for every node runs a depth-first search from every node, and its running time grows by a factor of $16$ to $20$ when $n$ quadruples, i.e.\ quadratically. The global Merkle hash of an ordered graph runs Algorithm~\ref{alg:scc-outgoing-edges} on every component. On the random digraphs and on the cycle the classes $C$ are small, and this hash scales like the local hashes. On the permutation digraphs $C$ contains all $n$ nodes, and its running time grows quadratically, like that of $\HR$ for every node.
 
 \begin{table}[t]
 \centering
-\caption{Time in seconds to hash all nodes of a graph with $n$ nodes with the dihash library. The columns are the local hash $\HL$, the bisimulation hash $\HB$, the ordered local hash, the local Merkle hash of the graph as an unordered and as an ordered graph, $\HO$ for every node, and the global Merkle hash of the ordered graph. The permutation digraphs (perm.) are the worst case of Algorithm~\ref{alg:scc-outgoing-edges}. A dash marks runs that were not attempted.}
+\caption{Time in seconds to hash all nodes of a graph with $n$ nodes with the dihash library. The columns are the local hash $\HL$, the bisimulation hash $\HB$, the ordered local hash, the local Merkle hash of the graph as an unordered and as an ordered graph, $\HR$ for every node, and the global Merkle hash of the ordered graph. The permutation digraphs (perm.) are the worst case of Algorithm~\ref{alg:scc-outgoing-edges}. A dash marks runs that were not attempted.}
 \label{tab:scaling}
 \small
 \setlength{\tabcolsep}{4pt}
 \begin{tabular}{@{}lrrrrrrrrr@{}}
 \toprule
-Graph & $n$ & largest SCC & $\HL$ & $\HB$ & ordered local & $\HMl$ (unord.) & $\HMl$ (ord.) & $\HO$, all nodes & $\HMg$ (ord.) \\
+Graph & $n$ & largest SCC & $\HL$ & $\HB$ & ordered local & $\HMl$ (unord.) & $\HMl$ (ord.) & $\HR$, all nodes & $\HMg$ (ord.) \\
 \midrule
 random & 1000  & 654   & 0.015 & 0.015 & 0.013 & 0.029 & 0.029 & 2.085  & 0.028 \\
 random & 4000  & 2546  & 0.069 & 0.071 & 0.064 & 0.138 & 0.152 & 41.88  & 0.140 \\
