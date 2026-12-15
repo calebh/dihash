@@ -237,7 +237,7 @@ One common theme throughout this paper is reliance on conversion of graphs to \t
 \end{figure*}
 
 \subsection{Labeled digraphs and symmetry.}
-A \emph{labeled digraph} is a triple $G=(V,E,L)$ where $V$ is a finite vertex set, $E \subseteq V \times V$ is the edge set (self-loops are allowed), and $L$ maps vertices to encodable labels, including strings and structured values. We also use \emph{labeled multidigraphs} $G=(V,\mu,L)$, where $\mu : V\times V \to \mathbb{N}$ gives edge multiplicities; a digraph is the special case $\mu(u,v)\in\{0,1\}$. Labels are compared by equality and, where necessary, by their lexicographic order. We write $\Succ(u)$ for the multiset of successors of $u$ (with $v$ occurring $\mu(u,v)$ times), and $\Reach(u)$ for the set of vertices reachable from $u$ (including $u$).
+A \emph{labeled digraph} is a triple $G=(V,E,L)$ where $V$ is a finite vertex set, $E \subseteq V \times V$ is the edge set (self-loops are allowed), and $L$ maps vertices to encodable labels, including strings and structured values. We also use \emph{labeled multidigraphs} $G=(V,\mu,L)$, where $\mu : V\times V \to \mathbb{N}$ gives edge multiplicities; a digraph is the special case $\mu(u,v)\in\{0,1\}$. Labels are compared by equality and, where necessary, by their lexicographic order. We write $\Succ(u)$ for the multiset of successors of $u$ (with $v$ occurring $\mu(u,v)$ times), and $\Reach(u)$ for the set of vertices reachable from $u$ (including $u$). Throughout the paper, vertex equivalences are defined on pairs $(G,u)$ of a finite labeled multidigraph $G$ and a vertex $u$ of $G$, so that vertices of different graphs can be compared; we write $u$ for $(G,u)$ when $G$ is clear.
 
 An \emph{isomorphism} $\phi : G_1 \to G_2$ is a bijection $V_1 \to V_2$ with $L_1(u) = L_2(\phi(u))$ and $\mu_1(u,v) = \mu_2(\phi(u),\phi(v))$ for all $u,v$; we write $G_1 \iso G_2$. A \emph{rooted isomorphism} $(G_1,v_1) \iso (G_2,v_2)$ is an isomorphism with $\phi(v_1)=v_2$. An \emph{automorphism} is an isomorphism $G\to G$; the automorphisms form the group
 \[
@@ -268,7 +268,7 @@ For the global algorithms of Section~\ref{sec:global-graph-hashing}, we fix a ca
 \footnotetext{\url{https://commons.wikimedia.org/wiki/File:Graph_Condensation.svg}}
 
 \subsection{Strongly connected components.}
-A \textit{strongly connected component} (SCC) of a digraph is a maximal set of vertices such that for any two vertices in the set, there is a directed path from each to the other. The \textit{condensation graph} is formed by contracting each SCC into a single node; it is acyclic, and all SCCs together with the condensation can be computed in linear time \cite{tarjan1972depth}. The \emph{height} of an SCC is the number of edges on a longest path starting from it in the condensation. Figure~\ref{fig:condensation} shows an example.
+A \textit{strongly connected component} (SCC) of a digraph is a maximal set of vertices such that for any two vertices in the set, there is a directed path from each to the other. The \textit{condensation graph} is formed by contracting each SCC into a single node; it is acyclic, and all SCCs together with the condensation can be computed in linear time \cite{tarjan1972depth}. The \emph{height} of an SCC is the number of edges on a longest path starting from it in the condensation. For a vertex $u$, we write $\Scc(u)$ for its SCC and $\hgt(u)$ for the height of $\Scc(u)$. Figure~\ref{fig:condensation} shows an example.
 
 \subsection{Cost model.}
 \label{sec:cost-model}
@@ -375,8 +375,8 @@ Algorithm~\ref{alg:merklegraphhash} gives the pseudo-code for this approach, and
     \end{algorithmic}
 \end{algorithm}
 
-\paragraph{Which nodes receive equal hashes?}
-Across components, a Merkle hash behaves like a Merkle tree: it compares external targets only through their hashes and ignores whether two targets are shared. Within a component, it inherits the equivalence realized by the component hash parameter. We make this precise for an arbitrary component hash. All relations in this subsection are defined on pairs $(G,u)$ of a finite labeled multidigraph $G$ and a vertex $u$ of $G$, so that vertices of different graphs can be compared; we write $u$ for $(G,u)$ when $G$ is clear. For a vertex $u$, let $\Scc(u)$ be its SCC in its own graph, and let $\hgt(u)$ be the height of this SCC.
+\paragraph{Merkle equivalence and correctness.}
+Across components, a Merkle hash behaves like a Merkle tree: it compares external targets only through their hashes and ignores whether two targets are shared. Within a component, it inherits the equivalence realized by the component hash parameter. We now make this precise for an arbitrary component hash.
 
 Algorithm~\ref{alg:merklegraphhash} passes the component hash the labels $L'(x)$, which contain hash values, whereas the equivalence we want to characterize depends only on which external targets are equivalent, not on the specific symbols representing their classes. We therefore require the component equivalence to be invariant under relabeling in the following sense.
 
