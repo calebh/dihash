@@ -375,8 +375,8 @@ Algorithm~\ref{alg:merklegraphhash} gives the pseudo-code for this approach, and
     \end{algorithmic}
 \end{algorithm}
 
-\paragraph{Merkle equivalence and correctness.}
-Across components, a Merkle hash behaves like a Merkle tree: it compares external targets only through their hashes and ignores whether two targets are shared. Within a component, it inherits the equivalence realized by the component hash parameter. We now make this precise for an arbitrary component hash.
+\paragraph{Which nodes receive equal hashes?}
+Across components, a Merkle hash behaves like a Merkle tree: it compares external targets only through their hashes and ignores whether two targets are shared. Within a component, it inherits the equivalence realized by the component hash parameter.
 
 Algorithm~\ref{alg:merklegraphhash} passes the component hash the labels $L'(x)$, which contain hash values, whereas the equivalence we want to characterize depends only on which external targets are equivalent, not on the specific symbols representing their classes. We therefore require the component equivalence to be invariant under relabeling in the following sense.
 
