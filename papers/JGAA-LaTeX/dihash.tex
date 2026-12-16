@@ -405,7 +405,7 @@ When comparing two vertices $u$ and $v$, we fix such a map $\chi$ and write $X^{
 For every component equivalence $\sim$, its Merkle equivalence $\approx$ is well defined (independent of the choice of $\chi$) and is an equivalence relation.
 \end{lemma}
 \begin{proof}
-We proceed by induction on $k=\max(\hgt(u),\hgt(v))$. By the induction hypothesis, $\approx$ is already a well-defined equivalence relation on vertices of height less than $k$ (vacuously when $k=0$), so a representative map $\chi$ exists on any finite set $Y$ of such vertices.
+We proceed by induction on $k = 0,1,2,\dots$ to show that at stage $k$, the relation $\approx$ is well defined on pairs with $\max(\hgt(u),\hgt(v))=k$ and forms an equivalence relation on all vertices of height at most $k$. By the induction hypothesis, $\approx$ is already a well-defined equivalence relation on vertices of height less than $k$ (vacuously when $k=0$), so a representative map $\chi$ exists on any finite set $Y$ of such vertices.
 \begin{itemize}[leftmargin=*,nosep]
   \item \emph{Well-definedness:} If $\chi_1$ and $\chi_2$ both represent $\approx$ on $Y$, then $\chi_1(y)\mapsto\chi_2(y)$ is a well-defined bijection $b:\chi_1(Y)\to\chi_2(Y)$. Applying $(\ell,X)\mapsto(\ell,b(X))$ gives a common injective relabeling from $C_{\chi_1}(u),C_{\chi_1}(v)$ to $C_{\chi_2}(u),C_{\chi_2}(v)$, so properties~(1)--(2) of $\sim$ yield $(C_{\chi_1}(u),u)\sim(C_{\chi_1}(v),v)\iff(C_{\chi_2}(u),u)\sim(C_{\chi_2}(v),v)$.
   \item \emph{Reflexivity:} For any vertex $u$ of height $k$ and any representative map $\chi$, $(C_\chi(u),u)\sim(C_\chi(u),u)$ since $\sim$ is reflexive, so $u\approx u$.
