@@ -389,11 +389,11 @@ A \emph{component equivalence} is an equivalence relation $\sim$ on pairs $(S,x)
 \end{enumerate}
 Here $f(S)$ replaces each vertex label $\ell$ by $f(\ell)$.
 
-The \emph{Merkle equivalence} $\approx$ of $\sim$ is defined recursively by SCC height: for any vertices $u$ and $v$, let $Y$ be the finite set of external successors of $\Scc(u)$ and $\Scc(v)$ (empty when both have height~$0$), and choose any map $\chi$ from $Y$ to encodable symbols that represents $\approx$ on $Y$:
+The \emph{Merkle equivalence} $\approx$ of $\sim$ is defined recursively by SCC height: for any vertices $u$ and $v$, let $Y$ be the finite set of external successors of $\Scc(u)$ and $\Scc(v)$, and choose any map $\chi$ from $Y$ to encodable symbols that represents $\approx$ on $Y$:
 \[
 \chi(y) = \chi(y') \iff y \approx y' \qquad\text{for all } y,y'\in Y.
 \]
-Relabel each vertex $x\in \Scc(u)\cup\Scc(v)$ by $L_\chi(x) = (L(x), X_\chi(x))$, where $X_\chi(x) = \mset{\chi(y) \mid y\notin \Scc(x)}$ with $\chi(y)$ repeated $\mu(x,y)$ times (empty when $x$ has no external successors), and let $C_\chi(u), C_\chi(v)$ be the resulting relabeled induced sub-multigraphs on $\Scc(u)$ and $\Scc(v)$. Define
+Relabel each vertex $x\in \Scc(u)\cup\Scc(v)$ by $L_\chi(x) = (L(x), X_\chi(x))$, where $X_\chi(x) = \mset{\chi(y) \mid y\notin \Scc(x)}$ with $\chi(y)$ repeated $\mu(x,y)$ times, and let $C_\chi(u), C_\chi(v)$ be the resulting relabeled induced sub-multigraphs on $\Scc(u)$ and $\Scc(v)$. Define
 \[
 u \approx v \iff (C_\chi(u), u) \sim (C_\chi(v), v).
 \]
