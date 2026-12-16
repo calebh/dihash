@@ -733,7 +733,7 @@ If a graph is not strongly connected, the canonical order of its whole quotient 
   \draw[qe] (a2) -- (b2);
 
   \node[title] at (0.0,-1.65) {(1) Input graph $G$};
-  \node[note]  at (0.0,-2.08) {4 SCCs (dashed), 2 $\equiv$-classes (color)\\$a_0 \not\eql a_1$; $\{a_1,a_2\}$ symmetric};
+  \node[note]  at (0.0,-2.08) {4 SCCs (dashed), 2 $\equiv$-classes (color)\\$a_0 \not\eql a_1$; $a_1,a_2$ symmetric in their SCC};
 \end{scope}
 
 % Arrow 1 -> 2
@@ -782,7 +782,7 @@ If a graph is not strongly connected, the canonical order of its whole quotient 
 \end{scope}
 
 \end{tikzpicture}
-\caption{How the local hash $\HL(G)$ (Algorithm~\ref{alg:local-node-hash}) computes cross-graph comparable hashes for unfolding isomorphism. In $G$, the nodes $a_0,a_1,a_2$ have isomorphic unfoldings (blue) even though $a_0$ sits in a separate SCC from the symmetric $2$-cycle $\{a_1,a_2\}$. Passing to the unfolding quotient $Q=G/{\equiv}$ collapses both the symmetry and the SCC boundary while preserving edge multiplicities per representative ($\mu_Q(A,A)=\mu_Q(A,B)=1$). Running $\HMl(Q)$ sinks-first over the condensation of $Q$ then hashes each reduced SCC without orbit computation and lifts the digests back to $G$.}
+\caption{How the local hash $\HL(G)$ (Algorithm~\ref{alg:local-node-hash}) computes cross-graph comparable hashes for unfolding isomorphism. In $G$, the nodes $a_0,a_1,a_2$ have isomorphic unfoldings (blue) even though $a_0$ sits in a separate SCC from the $2$-cycle $\{a_1,a_2\}$. The relabeled SCC $\{a_1,a_2\}$ has an automorphism swapping $a_1$ and $a_2$, but $G$ does not, because only $a_1$ has an edge from $a_0$. Passing to the unfolding quotient $Q=G/{\equiv}$ collapses both the symmetry and the SCC boundary while preserving edge multiplicities per representative ($\mu_Q(A,A)=\mu_Q(A,B)=1$). Running $\HMl(Q)$ sinks-first over the condensation of $Q$ then hashes each reduced SCC without orbit computation and lifts the digests back to $G$.}
 \label{fig:quotient-pipeline}
 \end{figure*}
 
