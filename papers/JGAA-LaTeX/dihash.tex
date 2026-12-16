@@ -397,7 +397,7 @@ Relabel each vertex $x\in \Scc(u)\cup\Scc(v)$ by $L_\chi(x) = (L(x), X_\chi(x))$
 \[
 u \approx v \iff (C_\chi(u), u) \sim (C_\chi(v), v).
 \]
-When comparing two vertices $u$ and $v$, we fix such a map $\chi$ and write $X^{\approx}(x)$, $L^{\approx}(x)$, and $C^{\approx}(x)$ for $X_\chi(x)$, $L_\chi(x)$, and $C_\chi(x)$. We write $\eqg$ for the Merkle equivalence of rooted isomorphism.
+When comparing two vertices $u$ and $v$, we fix such a map $\chi$ and write $X^{\approx}(x)$, $L^{\approx}(x)$, and $C^{\approx}(x)$ for $X_\chi(x)$, $L_\chi(x)$, and $C_\chi(x)$.
 \end{defn}
 
 \begin{lemma}
@@ -428,7 +428,7 @@ Let $h_1=\HM(G_1,\textproc{comp\_hash})$ and $h_2=\HM(G_2,\textproc{comp\_hash})
 \emph{Condition~(ii).} Assume there is no collision among the calls to $\mathcal{H}$ in the computations of $h_1$ and $h_2$. We prove that $h[u]=h[v]$ implies $u\approx v$ for all pairs $(u,v)$ from $G_1$ and $G_2$ (including same-graph pairs), again by induction on $k=\max(\hgt(u),\hgt(v))$. On the external successors $Y$ of $\Scc(u)$ and $\Scc(v)$, condition~(i) and the induction hypothesis together give $h[y]=h[y']\iff y\approx y'$ for all $y,y'\in Y$. Thus $h[\cdot]|_Y$ is itself a valid representative map $\chi$ on $Y$, so $G'_u=C_\chi(u)$ and $G'_v=C_\chi(v)$. If $h[u]=h[v]$, then since no collision occurred, condition~(ii) for \textproc{comp\_hash} gives $(G'_u,u)\sim(G'_v,v)$, which by definition means $u\approx v$.
 \end{proof}
 
-\paragraph{The global Merkle hash.} In the \emph{global variant} $\HMg$, for simple digraphs, the component hash evaluates the global node hash (Algorithm~\ref{alg:digraph-node-hash}) for all $x\in S$ (reusing a single canonization and orbit partition of $G'$), which realizes rooted isomorphism by Theorem~\ref{thm:digraphnodehashcorrect}. The general multidigraph Merkle construction still applies with any component hash realizing the desired component equivalence, but the global component hash implemented here is specified only for simple digraphs. Theorem~\ref{thm:merkle} therefore gives the following.
+\paragraph{The global Merkle hash.} In the \emph{global variant} $\HMg$, for simple digraphs, the component hash evaluates the global node hash (Algorithm~\ref{alg:digraph-node-hash}) for all $x\in S$ (reusing a single canonization and orbit partition of $G'$), which realizes rooted isomorphism by Theorem~\ref{thm:digraphnodehashcorrect}; we write $\eqg$ for the Merkle equivalence of rooted isomorphism. The general multidigraph Merkle construction still applies with any component hash realizing the desired component equivalence, but the global component hash implemented here is specified only for simple digraphs. Theorem~\ref{thm:merkle} therefore gives the following.
 
 
 \begin{cor}
