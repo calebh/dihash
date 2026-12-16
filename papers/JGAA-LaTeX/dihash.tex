@@ -401,9 +401,9 @@ where $C^{\approx}(u)$ is the induced sub-multigraph on $\Scc(u)$ in which each 
 For every component equivalence $\sim$, there is a unique equivalence relation $\approx$ satisfying Definition~\ref{def:merkle-eq}.
 \end{lemma}
 \begin{proof}
-We construct $\approx$ inductively by SCC height. For each $k = 0,1,2,\dots$, define a relation $\approx_k$ on vertices of height at most $k$ as follows. For $k=0$, let $C_0(u)$ be the induced sub-multigraph on $\Scc(u)$ with labels $L_0(x)=(L(x),\emptyset)$, and define $u\approx_0 v \iff (C_0(u),u)\sim(C_0(v),v)$. For $k\ge 1$, assuming $\approx_{k-1}$ is an equivalence relation on vertices of height less than $k$, let $C_k(u)$ be the induced sub-multigraph on $\Scc(u)$ with labels $L_k(x)=(L(x),X_k(x))$, where $X_k(x)=\mset{[y]_{k-1}\mid y\notin \Scc(x)}$ records the $\approx_{k-1}$-class $[y]_{k-1}$ of each external successor $y$ (repeated $\mu(x,y)$ times), and define $u\approx_k v \iff (C_k(u),u)\sim(C_k(v),v)$.
+\emph{Existence.} We construct $\approx$ by induction on SCC height $k = 0,1,2,\dots$, defining a relation $\approx_k$ on vertices of height at most $k$ as follows. For $k=0$, let $C_0(u)$ be the induced sub-multigraph on $\Scc(u)$ with labels $L_0(x)=(L(x),\emptyset)$, and define $u\approx_0 v \iff (C_0(u),u)\sim(C_0(v),v)$. For $k\ge 1$, assuming $\approx_{k-1}$ is an equivalence relation on vertices of height less than $k$, let $C_k(u)$ be the induced sub-multigraph on $\Scc(u)$ with labels $L_k(x)=(L(x),X_k(x))$, where $X_k(x)=\mset{[y]_{k-1}\mid y\notin \Scc(x)}$ records the $\approx_{k-1}$-class $[y]_{k-1}$ of each external successor $y$ (repeated $\mu(x,y)$ times), and define $u\approx_k v \iff (C_k(u),u)\sim(C_k(v),v)$.
 
-We verify by induction on $k$ that $\approx_k$ is an equivalence relation on vertices of height at most $k$ and (for $k\ge 1$) extends $\approx_{k-1}$:
+At each stage $k$, $\approx_k$ is an equivalence relation on vertices of height at most $k$ and (for $k\ge 1$) extends $\approx_{k-1}$:
 \begin{itemize}[leftmargin=*,nosep]
   \item \emph{Reflexivity:} For any vertex $u$ of height at most $k$, $(C_k(u),u)\sim(C_k(u),u)$ since $\sim$ is reflexive, so $u\approx_k u$.
   \item \emph{Symmetry:} For any vertices $u,v$ of height at most $k$, $(C_k(u),u)\sim(C_k(v),v)\iff(C_k(v),v)\sim(C_k(u),u)$ since $\sim$ is symmetric, so $u\approx_k v\iff v\approx_k u$.
