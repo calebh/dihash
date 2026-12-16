@@ -389,7 +389,7 @@ A \emph{component equivalence} is an equivalence relation $\sim$ on pairs $(S,x)
 \end{enumerate}
 Here $f(S)$ replaces each vertex label $\ell$ by $f(\ell)$.
 
-The \emph{Merkle equivalence} $\approx$ of $\sim$ is defined recursively on pairs of vertices $u,v$ by $\max(\hgt(u),\hgt(v))$: let $Y$ be the finite set of all external successors of vertices in $\Scc(u)$ and $\Scc(v)$ (each has height strictly less than $\max(\hgt(u),\hgt(v))$, and $Y=\emptyset$ at height~$0$), and choose any map $\chi$ from $Y$ to encodable symbols that represents $\approx$ on $Y$:
+The \emph{Merkle equivalence} $\approx$ of $\sim$ is defined recursively by SCC height: for any vertices $u$ and $v$, let $Y$ be the finite set of external successors of $\Scc(u)$ and $\Scc(v)$ (empty when both have height~$0$), and choose any map $\chi$ from $Y$ to encodable symbols that represents $\approx$ on $Y$:
 \[
 \chi(y) = \chi(y') \iff y \approx y' \qquad\text{for all } y,y'\in Y.
 \]
