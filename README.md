@@ -4,6 +4,8 @@
 # dihash
 Python implementation of directed graph hashing, from the paper "Directed Graph Hashing"
 
+The paper stored in this repository has been extensively re-worked over the years. For the latest version of the paper, see the PDF stored in this repository: [papers/JGAA-LaTeX/dihash.pdf](papers/JGAA-LaTeX/dihash.pdf). This version of the paper is now near completion and will soon be uploaded to arXiv. I am also planning on submitting the paper to a journal/conference for peer review.
+
 dihash hashes node-labeled directed graphs, and the individual nodes within them. Every hash function comes with an exact guarantee: two nodes receive the same hash if and only if they are equivalent in a precise sense (up to collisions of the underlying string hash such as SHA-256). The library offers several notions of equivalence:
 
 | Function | Two nodes receive the same hash if and only if | Running time |
@@ -26,6 +28,8 @@ This project is now on PyPi and can be directly installed with pip. If you have 
 ```
 pip install dihash
 ```
+
+**TODO:** push the 3.0 version of this repository to PyPi
 
 # Version 2.0
 dihash has been updated to 2.0, which is a rewrite of 1.0 with bugfixes and cleaner code. An updated version of the paper is now available on arXiv at https://arxiv.org/abs/2002.06653. Unit tests have been added, as well as a benchmarking script. The hashes of 2.0 are not backward compatible with 1.0 due to a re-write of the string encoding function.
