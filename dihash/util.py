@@ -22,6 +22,3 @@ def encode(data):
 
 def hash_sha256(s):
     return hashlib.sha256(s.encode('utf-8')).hexdigest()
-
-def invert_dict(d):
-    return {v: k for (k, v) in d.items()}

@@ -1,8 +1,8 @@
 # Experiments
 
 Scripts that produce the numbers in the Experimental Results section of the paper (`papers/soda/dihash.tex`). They
-run against the library in this repository, not an installed copy, and need `pynauty` and `networkx` (install pynauty
-with `pip install --no-binary pynauty pynauty`). Run them from any directory; each prints JSON to standard output.
+run against the library in this repository, not an installed copy, and need `librenauty` and `networkx`. Run them from
+any directory; each prints JSON to standard output.
 
 | Script | Paper | Command used for the paper | Output in `results/` |
 | --- | --- | --- | --- |

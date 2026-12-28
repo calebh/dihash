@@ -1,75 +1,40 @@
-import pynauty
-from .util import invert_list, encode, hash_sha256, invert_dict
+import librenauty
+import networkx as nx
+from .util import invert_list, encode, hash_sha256
 
-def _nauty_graph(g):
+# Each librenauty backend has its own canonical form, so changing the backend changes the hashes. It is fixed here
+# instead of being left to librenauty's "auto" setting. Dense nauty is the algorithm that pynauty used.
+_BACKEND = "dense"
+
+def _simple_digraph(g):
     """
-    Convert a NetworkX graph to a nauty graph
+    Copy the nodes and edges of a NetworkX digraph to a DiGraph, merging parallel edges
 
-    :param g: A NetworkX digraph with encodable node labels stored in the 'label' field of the node attribute\
-    dictionary
-    :return: A nauty graph
+    librenauty does not accept multigraphs, but merkle_hash calls global_hash on the SCCs of a MultiDiGraph.
     """
-    # Map each node to a natural number 0,...,n-1 in an arbitrary order. The number of a node is a node index
-    node_to_idx = {n: i for (i, n) in enumerate(g.nodes)}
-    # Convert the NetworkX adjacency information to use the node indices
-    adj_dict = {node_to_idx[s]: [node_to_idx[t] for t in g.successors(s)] for s in g.nodes}
-
-    # Dictionary mapping node labels to a set of node indices
-    colorings_lookup = {}
-    for n in g.nodes:
-        label = encode(g.nodes[n]['label'])
-        if label not in colorings_lookup:
-            colorings_lookup[label] = set()
-        colorings_lookup[label].add(node_to_idx[n])
-
-    # It turns out that the order of the vertex_coloring passed to nauty is important
-    ordered_labels = sorted(colorings_lookup.keys())
-
-    # Convert the dictionary into a list of sets. Each set contains node indices with identical labels
-    colorings = [colorings_lookup[label] for label in ordered_labels]
-
-    # Construct the pynauty graph
-    nauty_g = pynauty.Graph(g.order(), directed=True, adjacency_dict=adj_dict, vertex_coloring=colorings)
-
-    # Return the node to index conversion function and the nauty graph
-    return (node_to_idx, nauty_g)
-
-def _canonize(idx_to_node, nauty_g):
-    """
-    Returns a list of nodes, ordered in the canonical order
-    """
-    canon = pynauty.canon_label(nauty_g)
-    return [idx_to_node[i] for i in canon]
-
-def _orbits(idx_to_node, nauty_g):
-    """
-    Returns a list of lists of nodes, each list is an orbit
-    """
-    # orbs gives the orbits of the graph. Two nodes i,j are in the same orbit if and only if orbs[i] == orbs[j]
-    (_, _, _, orbs, num_orbits) = pynauty.autgrp(nauty_g)
-
-    # orbits_lookup maps an orbit identifier to a list of nodes in that orbit
-    orbits_lookup = {}
-    for i in range(len(orbs)):
-        orb_label = orbs[i]
-        if orb_label not in orbits_lookup:
-            orbits_lookup[orb_label] = []
-        orbits_lookup[orb_label].append(idx_to_node[i])
-
-    # Now dispose of the orbit identifier, we are only interested in the orbit groupings
-    return list(orbits_lookup.values())
+    simple = nx.DiGraph()
+    simple.add_nodes_from(g.nodes)
+    simple.add_edges_from((s, t) for s in g.nodes for t in g.successors(s))
+    return simple
 
 def _analyze_graph(g, compute_orbits):
     """
     Analyze a NetworkX graph, returning a list of nodes in canonical order and a list of orbits
+
+    :param g: A NetworkX digraph with encodable node labels stored in the 'label' field of the node attribute\
+    dictionary
+    :param compute_orbits: If False, None is returned instead of the list of orbits
     """
-    (node_to_idx, nauty_g) = _nauty_graph(g)
-    idx_to_node = invert_dict(node_to_idx)
-    if compute_orbits:
-        orbs = _orbits(idx_to_node, nauty_g)
-    else:
-        orbs = None
-    return (_canonize(idx_to_node, nauty_g), orbs)
+    # librenauty orders the nodes by label. The labels are encoded because labels of different types (such as the
+    # tuples used by merkle_hash) cannot always be compared with each other
+    def get_label(n):
+        return encode(g.nodes[n]['label'])
+
+    form = librenauty.canonicalize(_simple_digraph(g), get_label=get_label, backend=_BACKEND)
+    # labeling maps each node to its position in the canonical order
+    canonization = sorted(form.labeling, key=form.labeling.get)
+    orbs = form.automorphisms.orbits if compute_orbits else None
+    return (canonization, orbs)
 
 def _orbit_indices(canon_mapping, orbits):
     ret = dict()

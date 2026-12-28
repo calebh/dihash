@@ -12,5 +12,5 @@ setup(
    author='Caleb Helbling',
    author_email='caleb.helbling@yahoo.com',
    packages=['dihash'],
-   install_requires=['pynauty', 'networkx']
+   install_requires=['librenauty', 'networkx']
 )

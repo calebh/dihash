@@ -23,7 +23,7 @@ The global hash looks at the whole graph. The local hashes only look at what can
 
 # Now on PyPi
 
-This project is now on PyPi and can be directly installed with pip. If you have problems with the pynauty dependency, see the "Dependencies" section below.
+This project is now on PyPi and can be directly installed with pip.
 
 ```
 pip install dihash
@@ -44,24 +44,15 @@ dihash 3.0 follows the new version of the paper (source in `papers/soda`) and re
 - New functions for graphs whose outgoing edges are ordered (`ordered_node_hash`, `ordered_sc_global_hash`, `ordered_local_hash` and `ordered_sc_local_hash`). Ordered graphs may be MultiDiGraphs, so that a node can link to the same target more than once.
 - `merkle_hash_graph` has been replaced by `merkle_hash`, which takes a variant argument selecting how each strongly connected component is hashed.
 - The `apply_quotient` option, `hash_graph_node_set`, and the edge-label and multigraph encoding functions have been removed. Graph-level labels (`g.graph['label']`) are no longer used.
+- nauty is now called through librenauty instead of pynauty, which raises the minimum Python version to 3.12.
 - Every hash is now tested against independent brute-force decision procedures for its equivalence (see "Running the Tests").
 
-Graph hashes computed by `global_hash` are the same as those of `hash_graph` in 2.1 (for graphs without a graph-level label). Node hashes can differ from 2.1, because a node's hash now uses the smallest canonical index in its orbit, as in the paper, instead of the rank of its orbit among all orbits. Merkle hashes are not backward compatible.
+Hashes computed by `global_hash` are not backward compatible with those of `hash_graph` in 2.1. Graph hashes are the same for many graphs but not all, because librenauty and pynauty run nauty with different settings, which can lead to a different canonical form. Node hashes also differ because a node's hash now uses the smallest canonical index in its orbit, as in the paper, instead of the rank of its orbit among all orbits. Merkle hashes are not backward compatible.
 
 # Dependencies
-- Python 3.7 or newer
+- Python 3.12 or newer (required by librenauty)
 - NetworkX: https://networkx.org/
-- pynauty: The main repository now supports computing orbits, which means using a forked version is no longer necessary. See https://github.com/pdobsan/pynauty for more details. Note that when we installed pynauty with pip3, we had to run `pip install --no-binary pynauty pynauty` since the default binary gave segmentation faults. pynauty does not seem to have Windows support, which means that Linux/Unix is a requirement for this library as well.
-
-On Debian and Ubuntu, building pynauty from source with the system Python can fail with `AttributeError: install_layout`. This comes from the system's patched setuptools, and is fixed by installing into a virtual environment with an up-to-date setuptools:
-
-```
-python3 -m venv venv
-. venv/bin/activate
-pip install --upgrade pip setuptools wheel
-pip install --no-binary pynauty pynauty
-pip install dihash
-```
+- librenauty: https://github.com/calebh/librenauty. A wrapper around nauty, licensed under the Apache License 2.0. pip installs it as a prebuilt wheel on Linux, macOS and Windows.
 
 # How to Use
 All functions take NetworkX digraphs. Each node should have a 'label' entry in its node attribute dictionary, and the value of this entry should be a string which determines the label of that node. Hashes are returned as hex digest strings.

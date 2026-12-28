@@ -249,6 +249,18 @@ def test_local_merkle_counts_repeated_external_links():
     assert local_hash(twice, variant=BISIM)["u"] == local_hash(once, variant=BISIM)["u"]
 
 
+def test_global_merkle_accepts_repeated_external_links():
+    """librenauty rejects multigraphs, so global_hash must not hand it the SCCs of a MultiDiGraph unconverted."""
+    twice = nx.MultiDiGraph()
+    twice.add_node("u", label="a")
+    twice.add_node("x", label="b")
+    twice.add_edge("u", "x")
+    twice.add_edge("u", "x")
+    once = build({"u": "a", "x": "b"}, [("u", "x")])
+    assert merkle(twice, GlobalMH())["u"] != merkle(once, GlobalMH())["u"]
+    assert merkle(twice, GlobalMH())["x"] == merkle(once, GlobalMH())["x"]
+
+
 # ---------------------------------------------------------------------------------------------------------------------
 # Examples from the paper
 # ---------------------------------------------------------------------------------------------------------------------
