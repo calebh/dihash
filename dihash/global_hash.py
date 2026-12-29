@@ -8,10 +8,13 @@ _BACKEND = "dense"
 
 def _simple_digraph(g):
     """
-    Copy the nodes and edges of a NetworkX digraph to a DiGraph, merging parallel edges
+    Return a NetworkX digraph as a DiGraph, merging parallel edges
 
-    librenauty does not accept multigraphs, but merkle_hash calls global_hash on the SCCs of a MultiDiGraph.
+    librenauty does not accept multigraphs, but merkle_hash calls global_hash on the SCCs of a MultiDiGraph. Copying a
+    graph takes longer than canonizing it, so a graph without parallel edges is returned as it is.
     """
+    if g.is_directed() and not g.is_multigraph():
+        return g
     simple = nx.DiGraph()
     simple.add_nodes_from(g.nodes)
     simple.add_edges_from((s, t) for s in g.nodes for t in g.successors(s))
