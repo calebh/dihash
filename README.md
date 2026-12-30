@@ -29,8 +29,6 @@ This project is now on PyPi and can be directly installed with pip.
 pip install dihash
 ```
 
-**TODO:** push the 3.0 version of this repository to PyPi
-
 # Version 2.0
 dihash has been updated to 2.0, which is a rewrite of 1.0 with bugfixes and cleaner code. An updated version of the paper is now available on arXiv at https://arxiv.org/abs/2002.06653. Unit tests have been added, as well as a benchmarking script. The hashes of 2.0 are not backward compatible with 1.0 due to a re-write of the string encoding function.
 
@@ -38,7 +36,7 @@ dihash has been updated to 2.0, which is a rewrite of 1.0 with bugfixes and clea
 A critical bug has been fixed with the color ordering passed to pynauty. Previously I had assumed that the order of the node colors passed to pynauty did not matter, however testing revealed this not to be the case. The issue was resolved by sorting the coloring by label lexiographical order before passing to pynauty.
 
 # Version 3.0
-dihash 3.0 follows the new version of the paper (source in `papers/soda`) and reorganizes the library around the notions of equivalence above:
+dihash 3.0 follows the new version of the paper (source in `papers/JGAA-LaTeX`) and reorganizes the library around the notions of equivalence above:
 - `hash_graph` has been renamed to `global_hash`. It now returns only the graph hash unless `hash_nodes=True` is passed.
 - New `local_hash` and `local_sc_hash` functions hash nodes by their unfoldings or up to bisimulation, in O((n+m) log(n+m)) and O((n+m) log n) time respectively for a graph with n nodes and m edges (O((n+m) log² n) in this implementation). They use partition refinement and the Merkle construction on the quotient graph (Section 5 of the paper), and accept MultiDiGraphs, where parallel edges count with multiplicity for the unfolding variant.
 - New functions for graphs whose outgoing edges are ordered (`ordered_node_hash`, `ordered_sc_global_hash`, `ordered_local_hash` and `ordered_sc_local_hash`). Ordered graphs may be MultiDiGraphs, so that a node can link to the same target more than once.
