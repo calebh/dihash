@@ -47,7 +47,7 @@ dihash 3.0 follows the new version of the paper (source in `papers/soda`) and re
 - nauty is now called through librenauty instead of pynauty, which raises the minimum Python version to 3.12.
 - Every hash is now tested against independent brute-force decision procedures for its equivalence (see "Running the Tests").
 
-Hashes computed by `global_hash` are not backward compatible with those of `hash_graph` in 2.1. Graph hashes are the same for many graphs but not all, because librenauty and pynauty run nauty with different settings, which can lead to a different canonical form. Node hashes also differ because a node's hash now uses the smallest canonical index in its orbit, as in the paper, instead of the rank of its orbit among all orbits. Merkle hashes are not backward compatible.
+Hashes computed by `global_hash` are not backward compatible with those of `hash_graph` in 2.1. Graph hashes differ for most graphs, because dihash now uses the sparse version of nauty, which has a different canonical form. In node hashes, a node is now represented by the smallest canonical index in its orbit, as in the paper, instead of by the rank of its orbit among all orbits. Merkle hashes are not backward compatible.
 
 # Dependencies
 - Python 3.12 or newer (required by librenauty)
@@ -108,8 +108,8 @@ print(node_hashes)
 The following output is printed:
 
 ```
-b37deb748c68bd738fdb647aa638ad8654c690d8ce14507fd21f1f299faf7ed5
-{0: 'ad6321ae4eb544ab1f00db6436938427e01176cc3b4fed44ef0c6a0a88a0a7c3', 1: 'ad6321ae4eb544ab1f00db6436938427e01176cc3b4fed44ef0c6a0a88a0a7c3', 2: 'ad6321ae4eb544ab1f00db6436938427e01176cc3b4fed44ef0c6a0a88a0a7c3'}
+10b1477a83eea673e0ce30c92e6a116178032f0275432c41d6d92a3f432b196e
+{0: 'fbfe8a46b1529b1141c496e22e335b28f75280a39bd4927a01ed000c634ec3fa', 1: 'fbfe8a46b1529b1141c496e22e335b28f75280a39bd4927a01ed000c634ec3fa', 2: 'fbfe8a46b1529b1141c496e22e335b28f75280a39bd4927a01ed000c634ec3fa'}
 ```
 
 ## Local Graph Hashing
@@ -379,11 +379,11 @@ print(scc_hashes[cond.graph['mapping'][1]]) # Print the hash for the SCC contain
 The following output is printed:
 
 ```
-9a9a4dfce4cdf1e0abd9b5a52dd5d316635ba8eda66b0644c7a9d5f5d30340e4
-7f95ea69851177724b92af2cc7fa470b0eec7a41dc6092b95e4b4a1da9f4be60
-7f95ea69851177724b92af2cc7fa470b0eec7a41dc6092b95e4b4a1da9f4be60
-9a9a4dfce4cdf1e0abd9b5a52dd5d316635ba8eda66b0644c7a9d5f5d30340e4
-16fad91cd4f0bfa8cddc5857af2ac43eac3a1d443e5ea9dc84c886aad5bd2
+854184fa838234854964190790f43239d6f682849422e72be6f0b6afdbfc7615
+2a85dbb5d1bf882d286b2bfc9880fd693c9dbdbd691b2161512c8403e8197245
+2a85dbb5d1bf882d286b2bfc9880fd693c9dbdbd691b2161512c8403e8197245
+854184fa838234854964190790f43239d6f682849422e72be6f0b6afdbfc7615
+673c0a053e13ed94a8d8c90a00ba791429c925abf0ca784c2d975d2a84a2f36d
 ```
 
 The global and local variants differ inside cycles. A node with a self-loop and a node in a 2-cycle have different SCCs, so the global variant distinguishes them, but their unfoldings are identical, so the local variant does not:

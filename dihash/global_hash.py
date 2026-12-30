@@ -2,8 +2,9 @@ import librenauty
 from .util import invert_list, encode, hash_sha256
 
 # Each librenauty backend has its own canonical form, so changing the backend changes the hashes. It is fixed here
-# instead of being left to librenauty's "auto" setting. Dense nauty is the algorithm that pynauty used.
-_BACKEND = "dense"
+# instead of being left to librenauty's "auto" setting. Sparse nauty is as fast as dense nauty or faster, even on dense
+# graphs, and needs far less memory on large sparse ones.
+_BACKEND = "sparse"
 
 def _analyze_graph(g, compute_orbits):
     """
