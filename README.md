@@ -492,3 +492,6 @@ The scripts that produce the validation table, the scaling table and the granula
 # Further Examples
 
 For further examples, see the test scripts in the `tests` folder. `tests/regression_test.py` contains the examples and counterexamples from the paper.
+
+# Publishing a Release
+Set the version in `pyproject.toml`, then publish a GitHub release whose tag is that version, such as `v3.0`. GitHub Actions runs the tests, checks that the tag matches the version, and uploads the package to PyPI.
