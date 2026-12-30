@@ -249,16 +249,24 @@ def test_local_merkle_counts_repeated_external_links():
     assert local_hash(twice, variant=BISIM)["u"] == local_hash(once, variant=BISIM)["u"]
 
 
-def test_global_merkle_accepts_repeated_external_links():
-    """librenauty rejects multigraphs, so global_hash must not hand it the SCCs of a MultiDiGraph unconverted."""
-    twice = nx.MultiDiGraph()
-    twice.add_node("u", label="a")
-    twice.add_node("x", label="b")
-    twice.add_edge("u", "x")
-    twice.add_edge("u", "x")
-    once = build({"u": "a", "x": "b"}, [("u", "x")])
-    assert merkle(twice, GlobalMH())["u"] != merkle(once, GlobalMH())["u"]
-    assert merkle(twice, GlobalMH())["x"] == merkle(once, GlobalMH())["x"]
+@pytest.mark.parametrize("graph_type", [nx.Graph, nx.MultiGraph, nx.MultiDiGraph])
+@pytest.mark.parametrize("edges", [[], [("u", "x")]])
+def test_global_hash_requires_a_digraph(graph_type, edges):
+    g = graph_type()
+    g.add_nodes_from("ux", label="a")
+    g.add_edges_from(edges)
+    for hash_nodes in [False, True]:
+        with pytest.raises(ValueError, match=f"requires a DiGraph, not a {graph_type.__name__}"):
+            dihash.global_hash(g, hash_nodes=hash_nodes)
+
+
+@pytest.mark.parametrize("edges", [[("u", "x"), ("u", "x")], [("u", "x"), ("x", "u")]], ids=["acyclic", "cyclic"])
+def test_global_merkle_rejects_multidigraphs(edges):
+    g = nx.MultiDiGraph()
+    g.add_nodes_from("ux", label="a")
+    g.add_edges_from(edges)
+    with pytest.raises(ValueError, match="requires a DiGraph"):
+        merkle(g, GlobalMH())
 
 
 # ---------------------------------------------------------------------------------------------------------------------

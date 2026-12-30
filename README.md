@@ -75,7 +75,7 @@ g_hash = dihash.global_hash(g, hash_nodes=False, string_hash_fun=hash_sha256)
 ```
 
 `global_hash` has the following inputs:
-- g: A NetworkX digraph. Each node should have a 'label' entry in its node attribute dictionary. The value of this entry should be a string which determines the label of that node.
+- g: A NetworkX DiGraph. Each node should have a 'label' entry in its node attribute dictionary. The value of this entry should be a string which determines the label of that node. A ValueError is raised if g is undirected or a multigraph.
 - hash_nodes: A boolean value. If true, global_hash also returns a dictionary giving the hashes of all nodes in the graph.
 - string_hash_fun: A function which maps strings to a string. The default value, hash_sha256 hashes by using hashlib.sha256 and converting to the result to a hex digest.
 
@@ -323,7 +323,7 @@ The Merkle graph hashing algorithm has the following definition:
 ```
 
 `merkle_hash` has the following inputs:
-- g: A NetworkX digraph. Each node should have a 'label' entry in its node attribute dictionary. The value of this entry should be a string which determines the label of that node. For the ordered variants, each edge should have a 'port' entry, and g may be a MultiDiGraph.
+- g: A NetworkX digraph. Each node should have a 'label' entry in its node attribute dictionary. The value of this entry should be a string which determines the label of that node. For the ordered variants, each edge should have a 'port' entry. g may be a MultiDiGraph for every variant except `GlobalMH()`, which raises a ValueError.
 - variant: Determines how each SCC is hashed. It should be one of the following:
   - `GlobalMH()`: Each SCC is hashed with `global_hash`. Two nodes have the same hash if and only if there is an isomorphism between their SCCs that maps one node onto the other, preserves labels, and matches the successors outside the SCC with successors that have equal hashes. This variant may take exponential time in the worst case.
   - `LocalMH(LocalHashVariant.UNFOLDING)`: Each SCC is hashed with `local_sc_hash`. Two nodes have the same hash if and only if their unfoldings are isomorphic, when every edge is marked by whether it stays inside its SCC or leaves it. This variant runs in O((n+m) log(n+m)) time.

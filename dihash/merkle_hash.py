@@ -15,7 +15,7 @@ class MerkleHashVariant:
 class GlobalMH(MerkleHashVariant):
     """
     This indicates that global graph hashing should be used within an SCC. As such, this implementation may run
-    in exponential time.
+    in exponential time. The graph must be a DiGraph: a ValueError is raised for a MultiDiGraph.
     """
     pass
 
