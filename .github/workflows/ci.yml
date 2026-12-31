@@ -3,6 +3,7 @@ name: CI
 on:
   push:
     branches: ["**"]
+    paths-ignore: ["papers/**"] # editing the paper cannot break the code
   pull_request:
   workflow_call: # publish.yml runs all of this before it uploads a release
 
