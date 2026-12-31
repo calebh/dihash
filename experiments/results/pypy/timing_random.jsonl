@@ -1,0 +1,4 @@
+{"family": "random", "n": 1000, "scc": 654, "HL": 0.026, "HB": 0.038, "ord_local": 0.037, "HMl_unord": 0.079, "HMl_ord": 0.074, "HO_all": 0.806, "HMg_ord": 0.055}
+{"family": "random", "n": 4000, "scc": 2546, "HL": 0.05, "HB": 0.041, "ord_local": 0.038, "HMl_unord": 0.062, "HMl_ord": 0.067, "HO_all": 15.396, "HMg_ord": 0.05}
+{"family": "random", "n": 16000, "scc": 10050, "HL": 0.165, "HB": 0.16, "ord_local": 0.168, "HMl_unord": 0.231, "HMl_ord": 0.239, "HMg_ord": 0.236}
+{"family": "random", "n": 64000, "scc": 40287, "HL": 0.663, "HB": 0.83, "ord_local": 0.72, "HMl_unord": 0.965, "HMl_ord": 0.991, "HMg_ord": 0.966}

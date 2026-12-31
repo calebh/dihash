@@ -31,10 +31,11 @@ Times each hash on ordered random digraphs, on a marked directed cycle, or on pe
 quadratic and runs only up to `--quadratic-max` nodes (4000 by default); `HMg_ord` runs up to `--merkle-max` nodes (all
 sizes by default; 4000 for the permutation graphs, where it is quadratic). Sizes that are not run appear as dashes in
 the table. The graphs, and hence the `scc` column, depend only on the seeds. The times depend on the machine; the
-paper's numbers were measured with Python 3.15.3 on one core of an Intel Xeon at 2.1 GHz. None of these hashes use nauty.
+paper's numbers were measured with Python 3.15.3 on one core of an Intel Core i9-12900H. None of these hashes use nauty.
+The folder `results/pypy` has the output of the same commands with PyPy 8.1.1 (Python 3.12.15) on the same machine.
 The runs at the sizes above took about 3 minutes for the random graphs, 1 minute for the cycle and 6 minutes for the
 permutation graphs, almost all of it in the quadratic columns at n = 4000. With `--no-gc`, Python's garbage collector is
-turned off while hashing: its cost grows faster than that of the algorithms, which hides their O(n log n) growth.
+turned off while hashing: its cost grows faster than that of the algorithms, which adds to the measured growth.
 
 ## granularity.py
 
