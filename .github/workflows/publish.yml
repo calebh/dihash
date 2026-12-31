@@ -1,0 +1,58 @@
+# Uploads dihash to PyPI when a release is published on GitHub.
+#
+# PyPI trusts this file by name, in the "pypi" environment, so there is no
+# password or token to store. Renaming the file or the environment breaks that
+# until the publisher is updated on PyPI.
+#
+# Started by hand from the Actions tab, it does everything except the upload.
+name: Publish
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    name: The release tag matches the version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Compare the tag with pyproject.toml
+        if: github.event_name == 'release'
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          version=$(python -c "import tomllib; print(tomllib.load(open('pyproject.toml', 'rb'))['project']['version'])")
+          if [ "${TAG#v}" != "$version" ]; then
+            echo "::error::The release tag is $TAG but pyproject.toml says $version"
+            exit 1
+          fi
+
+  build:
+    name: Test and build
+    needs: version
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    name: Upload to PyPI
+    needs: build
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/p/dihash
+    permissions:
+      id-token: write # lets PyPI verify that this workflow is the publisher
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist
+      - uses: pypa/gh-action-pypi-publish@v1.14.3
