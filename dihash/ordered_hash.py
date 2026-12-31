@@ -101,7 +101,7 @@ def ordered_sc_global_hash(g, hash_nodes=False, string_hash_fun=hash_sha256):
     The canonical form is the DFS serialization (see ordered_node_hash) whose encoding is lexicographically least,\
     compared before hashing, taken over the nodes of a canonically chosen class of nodes with isomorphic ordered unfoldings: a smallest class, and among those the one\
     with the least canonical block id. Isomorphisms map this class onto the corresponding class, so the choice is\
-    canonical. Runs in O((n+m) log^2 n + c(n+m)) time, plus the cost of hashing, where c is the size of the class. This is\
+    canonical. Runs in O((n+m) log(n+m) + c(n+m)) time, plus the cost of hashing, where c is the size of the class. This is\
     near-linear when some class is small, and O(n(n+m)) when all nodes have isomorphic ordered unfoldings, for example\
     when every port permutes the nodes.
 
@@ -161,7 +161,7 @@ def ordered_sc_global_hash(g, hash_nodes=False, string_hash_fun=hash_sha256):
 # An ordered graph is a partial deterministic automaton: the states are the nodes, and the letter k leads from a node
 # to its k-th successor in port order. Two nodes have isomorphic ordered unfoldings if and only if they are equivalent
 # states of this automaton whose outputs are (label, out-degree), so the equivalence classes are computed by DFA
-# minimization (Hopcroft's algorithm) in O(m log n) time, independently of how deep the graph is.
+# minimization (Hopcroft's algorithm) in O((n+m) log(n+m)) time, independently of how deep the graph is.
 # --------------------------------------------------------------------------------------------------------------------
 
 def _ordered_lists(g):
@@ -175,6 +175,36 @@ def _ordered_lists(g):
     out = [[index[v] for v in _port_successors(g, n)] for n in nodes]
     return (nodes, labels, out)
 
+# States with more transitions than this are split into trees by _canonical_partition
+_MAX_LETTERS = 32
+
+def _bound_letters(initial, out):
+    """
+    Rewrites the automaton so that no state has more than _MAX_LETTERS transitions. The transitions of a state with\
+    more are cut into consecutive runs of _MAX_LETTERS, each moved to an auxiliary state, and this is repeated until\
+    few enough remain. The shape of the resulting tree depends only on the out-degree, so two states with equal initial\
+    keys (which include the out-degree) are equivalent in the new automaton if and only if they are in the old one.\
+    Fewer than m states are added, after the original ones.
+
+    :return: (initial, out) of the new automaton. The keys of the auxiliary states sort after those of the others.
+    """
+    if all(len(succ) <= _MAX_LETTERS for succ in out):
+        return (initial, out)
+    initial = [(0, key) for key in initial]
+    out = list(out)
+    for p in range(len(out)):
+        succ = out[p]
+        while len(succ) > _MAX_LETTERS:
+            parents = []
+            for i in range(0, len(succ), _MAX_LETTERS):
+                run = succ[i:i + _MAX_LETTERS]
+                parents.append(len(out))
+                initial.append((1, len(run)))
+                out.append(run)
+            succ = parents
+        out[p] = succ
+    return (initial, out)
+
 def _canonical_partition(keys, out):
     """
     Hopcroft-style partition refinement for the partial deterministic automaton with states 0..n-1, where letter k\
@@ -187,17 +217,22 @@ def _canonical_partition(keys, out):
 
     Every initial block is processed as a splitter and transitions are deterministic, so Hopcroft's "process the\
     smaller half" rule remains valid although some letters are undefined in some states (the automaton is partial).\
-    Separating states by out-degree from the start is not needed for correctness, but saves work. Running time is\
-    O(m log^2 n) for n states and m transitions (the extra log factor comes from visiting split blocks in id order).
+    Separating states by out-degree from the start is not needed for correctness, but saves work.
+
+    The running time is O((n+m) log(n+m)) for n states and m transitions. Every state belongs to a used splitter\
+    O(log(n+m)) times. Only the blocks that split are sorted, and each split creates a new block, so sorting them takes\
+    O((n+m) log(n+m)) time in total. Sorting the letters of a splitter takes constant time per transition, because\
+    _bound_letters leaves a constant number of letters.
 
     :return: (block, num_blocks), where block[p] is the id of the block of state p.
     """
-    n = len(out)
-    if n == 0:
+    num_states = len(out)
+    if num_states == 0:
         return ([], 0)
 
     # Initial blocks, numbered in sorted order of (key, out-degree)
-    initial = [(keys[p], len(out[p])) for p in range(n)]
+    (initial, out) = _bound_letters([(keys[p], len(out[p])) for p in range(num_states)], out)
+    n = len(out)
     initial_id = invert_list(sorted(set(initial)))
     block = [initial_id[k] for k in initial]
     members = [[] for _ in initial_id]
@@ -229,11 +264,10 @@ def _canonical_partition(keys, out):
             touched = defaultdict(list)
             for p in predecessors[k]:
                 touched[block[p]].append(p)
-            # Split blocks in order of their ids; the marked states form the new block
-            for b in sorted(touched):
+            # Split blocks in order of their ids; the marked states form the new block. Blocks that do not split are
+            # left out before sorting, because there can be many more of them.
+            for b in sorted(b for (b, marked) in touched.items() if len(marked) < len(members[b])):
                 marked = touched[b]
-                if len(marked) == len(members[b]):
-                    continue
                 new = len(members)
                 members.append([])
                 in_worklist.append(False)
@@ -255,6 +289,11 @@ def _canonical_partition(keys, out):
                     worklist.append(smaller)
                     in_worklist[smaller] = True
 
+    if n > num_states:
+        # Drop the auxiliary states. They never share a block with the others, whose blocks are renumbered in order
+        block = block[:num_states]
+        new_id = invert_list(sorted(set(block)))
+        return ([new_id[b] for b in block], len(new_id))
     return (block, len(members))
 
 def _quotient_lists(labels, keys, out, block, num_blocks):
@@ -300,7 +339,7 @@ def ordered_sc_local_hash(g, string_hash_fun=hash_sha256):
     are isomorphic, i.e. if they cannot be told apart by following outgoing edges by their position. The graph hash is\
     the hash of the minimal quotient (the graph obtained by merging all nodes with equal hashes), so two strongly\
     connected graphs have the same graph hash if and only if some node of one has the same hash as some node of the\
-    other. Runs in O(m log^2 n) time, plus the cost of hashing.
+    other. Runs in O((n+m) log(n+m)) time, plus the cost of hashing.
 
     :param g: A strongly connected digraph (DiGraph or MultiDiGraph). Each node should have a 'label' entry in its node\
     attribute dictionary, and each edge a 'port' entry. The outgoing edges of a node are ordered by port, and the\
@@ -326,8 +365,8 @@ def ordered_local_hash(g, string_hash_fun=hash_sha256):
 
     The graph is first minimized as a deterministic automaton. On the minimal quotient, the ordered local Merkle hash\
     (see OrderedLocalMH in merkle_hash.py) distinguishes exactly the nodes with different ordered unfoldings, so each\
-    strongly connected component of the quotient is serialized only once. Runs in O(m log^2 n) time, plus the cost of\
-    hashing.
+    strongly connected component of the quotient is serialized only once. Runs in O((n+m) log(n+m)) time, plus the\
+    cost of hashing.
 
     :param g: A digraph (DiGraph or MultiDiGraph). Each node should have a 'label' entry in its node attribute\
     dictionary, and each edge a 'port' entry. The outgoing edges of a node are ordered by port, and the ports of the\

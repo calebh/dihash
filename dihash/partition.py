@@ -45,7 +45,7 @@ def canonical_count_partition(keys, succ):
     on the numbering of the states:
     - the initial blocks are numbered in sorted order of the keys;
     - splitters are processed first in, first out;
-    - the blocks touched by a splitter are split in increasing order of their ids;
+    - the blocks split by a splitter are split in increasing order of their ids;
     - when a block splits, its states with no successor in the splitter keep the old id (if all states have a\
       successor in the splitter, those with the fewest keep it), and the other groups get new ids in increasing order\
       of their successor counts.
@@ -54,8 +54,9 @@ def canonical_count_partition(keys, succ):
 
     Splitting follows Cardon and Crochemore: a block that is waiting to be used as a splitter has all of its pieces\
     queued, and otherwise all pieces but a largest one are queued. Every state therefore belongs to a used splitter\
-    O(log n) times, and the running time is O(m log^2 n) for n states and m edges (the extra log factor comes from the\
-    sorting that makes the ids canonical).
+    O(log n) times. Only the blocks that split, and the successor counts within them, are sorted. Each split of a block\
+    into k pieces creates k - 1 new blocks, and there are at most n blocks, so all of this sorting takes O(n log n)\
+    time, and the running time is O((n+m) log n) for n states and m edges.
     """
     n = len(succ)
     if n == 0:
@@ -84,15 +85,20 @@ def canonical_count_partition(keys, succ):
         for p in count:
             touched[block[p]].append(p)
 
-        for b in sorted(touched):
-            marked = touched[b]
+        # The blocks that split, with their marked states grouped by count. The others are left out before sorting:
+        # visiting them would have no effect, and there can be many more of them.
+        splitting = {}
+        for (b, marked) in touched.items():
             groups = defaultdict(list)
             for p in marked:
                 groups[count[p]].append(p)
+            if len(groups) > 1 or len(marked) < len(members[b]):
+                splitting[b] = groups
+
+        for b in sorted(splitting):
+            groups = splitting[b]
             counts = sorted(groups)
-            if len(marked) == len(members[b]):
-                if len(counts) == 1:
-                    continue
+            if len(touched[b]) == len(members[b]):
                 counts = counts[1:]  # all states have a successor in the splitter: the fewest keep the old id
             pieces = [b]
             for c in counts:

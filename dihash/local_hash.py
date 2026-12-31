@@ -12,7 +12,7 @@ class LocalHashVariant(Enum):
     BISIMULATION = 1
 
 # --------------------------------------------------------------------------------------------------------------------
-# Local hashing in O((n+m) log^2 n) time
+# Local hashing in O((n+m) log(n+m)) time
 #
 # 1. Compute the equivalence classes (isomorphic unfoldings, or bisimilarity) by partition refinement, and form the
 #    quotient Q, in which distinct nodes are never equivalent.
@@ -90,7 +90,7 @@ def local_hash(G, variant=LocalHashVariant.UNFOLDING, string_hash_fun=hash_sha25
     are isomorphic. When using the bisimulation variant, the two nodes will receive the same hash if and only if\
     they are bisimilar.
 
-    Runs in O((n+m) log^2 n) time for a graph with n nodes and m edges, plus the cost of hashing strings of total\
+    Runs in O((n+m) log(n+m)) time for a graph with n nodes and m edges, plus the cost of hashing strings of total\
     length O(n+m) hashes.
 
     :param G: A NetworkX DiGraph or MultiDiGraph. Each node should have a 'label' entry in its node attribute\
@@ -129,7 +129,7 @@ def local_sc_hash(sc_graph, variant=LocalHashVariant.UNFOLDING, string_hash_fun=
     Computes the hash of a strongly connected graph, along with the hashes of the nodes in the graph. Two nodes (in the\
     same graph or in different graphs) receive the same hash if and only if their unfoldings are isomorphic (or, for the\
     bisimulation variant, if they are bisimilar). The graph hash is the hash of the graph obtained by merging all nodes\
-    with equal hashes. Runs in O((n+m) log^2 n) time, plus the cost of hashing.
+    with equal hashes. Runs in O((n+m) log(n+m)) time, plus the cost of hashing.
 
     :param sc_graph: A strongly connected NetworkX DiGraph or MultiDiGraph.
     :param variant: The type of local equivalence to use. Either unfolding or bisimulation variants are supported.

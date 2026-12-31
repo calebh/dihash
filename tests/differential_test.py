@@ -6,6 +6,7 @@ tests also check that hashes do not depend on node names or insertion order.
 """
 import os
 import random
+import sys
 
 import networkx as nx
 import pytest
@@ -298,9 +299,12 @@ def test_ordered_sc_local_hash(multi):
                 assert (gh1 == gh2) == some_pair_equivalent
 
 
-def test_canonical_partition_is_invariant_under_renumbering():
+@pytest.mark.parametrize("max_letters", [32, 2])
+def test_canonical_partition_is_invariant_under_renumbering(monkeypatch, max_letters):
     """The block ids computed by the DFA minimization must not depend on how the states are numbered: this is what
-    makes them usable as a canonical order."""
+    makes them usable as a canonical order. With at most 2 letters, states with 3 transitions are split into trees, as
+    states with more than 32 are by default."""
+    monkeypatch.setattr(sys.modules["dihash.ordered_hash"], "_MAX_LETTERS", max_letters)
     rng = random.Random(17)
     for _ in range(4 * TRIALS):
         n = rng.randint(1, rng.choice([12, 40]))
