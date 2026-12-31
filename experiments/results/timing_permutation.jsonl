@@ -1,4 +1,4 @@
-{"family": "permutation", "n": 1000, "scc": 1000, "HL": 0.002, "HB": 0.002, "ord_local": 0.003, "HMl_unord": 0.01, "HMl_ord": 0.012, "HO_all": 3.154, "HMg_ord": 1.765}
-{"family": "permutation", "n": 4000, "scc": 4000, "HL": 0.009, "HB": 0.01, "ord_local": 0.011, "HMl_unord": 0.049, "HMl_ord": 0.062, "HO_all": 57.808, "HMg_ord": 34.839}
-{"family": "permutation", "n": 16000, "scc": 16000, "HL": 0.052, "HB": 0.077, "ord_local": 0.076, "HMl_unord": 0.341, "HMl_ord": 0.335}
-{"family": "permutation", "n": 64000, "scc": 64000, "HL": 0.33, "HB": 0.473, "ord_local": 0.458, "HMl_unord": 1.712, "HMl_ord": 1.89}
+{"family": "permutation", "n": 1000, "scc": 1000, "HL": 0.003, "HB": 0.003, "ord_local": 0.003, "HMl_unord": 0.012, "HMl_ord": 0.013, "HO_all": 4.162, "HMg_ord": 2.359}
+{"family": "permutation", "n": 4000, "scc": 4000, "HL": 0.011, "HB": 0.012, "ord_local": 0.015, "HMl_unord": 0.059, "HMl_ord": 0.066, "HO_all": 72.4, "HMg_ord": 38.804}
+{"family": "permutation", "n": 16000, "scc": 16000, "HL": 0.044, "HB": 0.076, "ord_local": 0.064, "HMl_unord": 0.283, "HMl_ord": 0.334}
+{"family": "permutation", "n": 64000, "scc": 64000, "HL": 0.345, "HB": 0.385, "ord_local": 0.405, "HMl_unord": 1.698, "HMl_ord": 1.936}

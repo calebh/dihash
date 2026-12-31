@@ -1,6 +1,6 @@
 # Experiments
 
-Scripts that produce the numbers in the Experimental Results section of the paper (`papers/soda/dihash.tex`). They
+Scripts that produce the numbers in the Experimental Results section of the paper (`papers/JGAA-LaTeX/dihash.tex`). They
 run against the library in this repository, not an installed copy, and need `librenauty` and `networkx`. Run them from
 any directory; each prints JSON to standard output.
 
@@ -10,6 +10,7 @@ any directory; each prints JSON to standard output.
 | `timing.py` | Scaling table | `python experiments/timing.py random --reps 3 1000 4000 16000 64000` | `timing_random.jsonl` |
 | | | `python experiments/timing.py cycle --reps 1 1000 4000 16000 64000` | `timing_cycle.jsonl` |
 | | | `python experiments/timing.py permutation --reps 3 --merkle-max 4000 1000 4000 16000 64000` | `timing_permutation.jsonl` |
+| | Growth without garbage collection | `python experiments/timing.py FAMILY --reps 3 --quadratic-max 0 --merkle-max 0 --no-gc 4000 16000 64000` for each of the three families | `timing_no_gc.jsonl` |
 | `granularity.py` | Granularity paragraph | `python experiments/granularity.py` | `granularity.json` |
 
 ## validate.py
@@ -30,9 +31,10 @@ Times each hash on ordered random digraphs, on a marked directed cycle, or on pe
 quadratic and runs only up to `--quadratic-max` nodes (4000 by default); `HMg_ord` runs up to `--merkle-max` nodes (all
 sizes by default; 4000 for the permutation graphs, where it is quadratic). Sizes that are not run appear as dashes in
 the table. The graphs, and hence the `scc` column, depend only on the seeds. The times depend on the machine; the
-paper's numbers were measured with Python 3.15 on one core of an Intel Xeon at 2.3 GHz, with pynauty from conda-forge.
-The runs at the sizes above took about 3 minutes for the random graphs, 1 minute for the cycle and 5 minutes for the
-permutation graphs, almost all of it in the quadratic columns at n = 4000.
+paper's numbers were measured with Python 3.15.3 on one core of an Intel Xeon at 2.1 GHz. None of these hashes use nauty.
+The runs at the sizes above took about 3 minutes for the random graphs, 1 minute for the cycle and 6 minutes for the
+permutation graphs, almost all of it in the quadratic columns at n = 4000. With `--no-gc`, Python's garbage collector is
+turned off while hashing: its cost grows faster than that of the algorithms, which hides their O(n log n) growth.
 
 ## granularity.py
 

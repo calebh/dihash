@@ -1,0 +1,9 @@
+{"family": "random", "n": 4000, "scc": 2546, "HL": 0.083, "HB": 0.088, "ord_local": 0.085, "HMl_unord": 0.16, "HMl_ord": 0.166}
+{"family": "random", "n": 16000, "scc": 10050, "HL": 0.437, "HB": 0.438, "ord_local": 0.408, "HMl_unord": 0.935, "HMl_ord": 1.0}
+{"family": "random", "n": 64000, "scc": 40287, "HL": 2.666, "HB": 2.259, "ord_local": 2.12, "HMl_unord": 3.94, "HMl_ord": 4.158}
+{"family": "cycle", "n": 4000, "scc": 4000, "HL": 0.092, "HB": 0.084, "ord_local": 0.057, "HMl_unord": 0.073, "HMl_ord": 0.073}
+{"family": "cycle", "n": 16000, "scc": 16000, "HL": 0.259, "HB": 0.269, "ord_local": 0.232, "HMl_unord": 0.293, "HMl_ord": 0.296}
+{"family": "cycle", "n": 64000, "scc": 64000, "HL": 1.051, "HB": 1.047, "ord_local": 1.03, "HMl_unord": 1.235, "HMl_ord": 1.379}
+{"family": "permutation", "n": 4000, "scc": 4000, "HL": 0.012, "HB": 0.012, "ord_local": 0.016, "HMl_unord": 0.066, "HMl_ord": 0.072}
+{"family": "permutation", "n": 16000, "scc": 16000, "HL": 0.049, "HB": 0.058, "ord_local": 0.081, "HMl_unord": 0.291, "HMl_ord": 0.32}
+{"family": "permutation", "n": 64000, "scc": 64000, "HL": 0.312, "HB": 0.35, "ord_local": 0.437, "HMl_unord": 1.358, "HMl_ord": 1.95}

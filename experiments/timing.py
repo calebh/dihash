@@ -11,13 +11,17 @@ and prints one JSON row per graph size with the median time in seconds of each h
                permutes the nodes and all nodes have isomorphic ordered unfoldings (the worst case of the
                strongly connected canonization); a new random graph is drawn for every repetition
 
-Usage: python experiments/timing.py {random,cycle,permutation} [--reps R] [--quadratic-max N] [--merkle-max N] n [n ...]
+Usage: python experiments/timing.py {random,cycle,permutation} [--reps R] [--quadratic-max N] [--merkle-max N] [--no-gc]
+       n [n ...]
 
 The paper's table was produced with
   python experiments/timing.py random      --reps 3 1000 4000 16000 64000                (results/timing_random.jsonl)
   python experiments/timing.py cycle       --reps 1 1000 4000 16000 64000                (results/timing_cycle.jsonl)
   python experiments/timing.py permutation --reps 3 --merkle-max 4000 1000 4000 16000 64000
                                                                            (results/timing_permutation.jsonl)
+The growth without the garbage collector was measured with, for each of the three families,
+  python experiments/timing.py FAMILY --reps 3 --quadratic-max 0 --merkle-max 0 --no-gc 4000 16000 64000
+                                                                                (results/timing_no_gc.jsonl)
 
 Columns: scc = size of the largest strongly connected component; HL = local hash; HB = bisimulation hash;
 ord_local = ordered local hash; HMl_unord / HMl_ord = local Merkle hash of the graph as an unordered / ordered graph;
@@ -25,6 +29,7 @@ HO_all = ordered node hash of every node; HMg_ord = global Merkle hash of the or
 is only run for n <= --quadratic-max; HMg_ord is only run for n <= --merkle-max (default: all sizes).
 """
 import argparse
+import gc
 import json
 import random
 import statistics
@@ -98,6 +103,7 @@ def main():
                         help='largest n for which HO_all is run (default: 4000)')
     parser.add_argument('--merkle-max', type=int, default=None,
                         help='largest n for which HMg_ord is run (default: all sizes)')
+    parser.add_argument('--no-gc', action='store_true', help="turn off Python's garbage collector while hashing")
     args = parser.parse_args()
 
     for n in args.sizes:
@@ -109,6 +115,10 @@ def main():
                 g = permutation_graph(n, 1000 * n + r)
             else:
                 g = marked_cycle(n)
+            if args.no_gc:
+                gc.enable()
+                gc.collect()
+                gc.disable()
             acc.setdefault("scc", []).append(max(map(len, nx.strongly_connected_components(g))))
             acc.setdefault("HL", []).append(elapsed(lambda: local_hash(g)))
             acc.setdefault("HB", []).append(elapsed(lambda: local_hash(g, variant=V.BISIMULATION)))

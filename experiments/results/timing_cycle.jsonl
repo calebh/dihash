@@ -1,4 +1,4 @@
-{"family": "cycle", "n": 1000, "scc": 1000, "HL": 0.013, "HB": 0.011, "ord_local": 0.01, "HMl_unord": 0.014, "HMl_ord": 0.013, "HO_all": 2.806, "HMg_ord": 0.021}
-{"family": "cycle", "n": 4000, "scc": 4000, "HL": 0.049, "HB": 0.05, "ord_local": 0.053, "HMl_unord": 0.057, "HMl_ord": 0.056, "HO_all": 45.332, "HMg_ord": 0.052}
-{"family": "cycle", "n": 16000, "scc": 16000, "HL": 0.242, "HB": 0.26, "ord_local": 0.202, "HMl_unord": 0.257, "HMl_ord": 0.248, "HMg_ord": 0.243}
-{"family": "cycle", "n": 64000, "scc": 64000, "HL": 1.167, "HB": 1.451, "ord_local": 1.062, "HMl_unord": 1.336, "HMl_ord": 1.249, "HMg_ord": 1.259}
+{"family": "cycle", "n": 1000, "scc": 1000, "HL": 0.019, "HB": 0.015, "ord_local": 0.013, "HMl_unord": 0.017, "HMl_ord": 0.017, "HO_all": 3.324, "HMg_ord": 0.016}
+{"family": "cycle", "n": 4000, "scc": 4000, "HL": 0.064, "HB": 0.065, "ord_local": 0.074, "HMl_unord": 0.072, "HMl_ord": 0.074, "HO_all": 53.506, "HMg_ord": 0.061}
+{"family": "cycle", "n": 16000, "scc": 16000, "HL": 0.284, "HB": 0.274, "ord_local": 0.256, "HMl_unord": 0.324, "HMl_ord": 0.374, "HMg_ord": 0.294}
+{"family": "cycle", "n": 64000, "scc": 64000, "HL": 1.471, "HB": 1.572, "ord_local": 1.317, "HMl_unord": 1.541, "HMl_ord": 1.461, "HMg_ord": 1.307}
