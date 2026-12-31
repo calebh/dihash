@@ -1,3 +1,7 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "dihash"
 version = "3.0"
@@ -7,14 +11,22 @@ authors = [
 description = "Python implementation of various directed graph hashing functions."
 readme = "README.md"
 requires-python = ">=3.12"
-dependencies = ["librenauty", "networkx"]
+dependencies = [
+    # A librenauty release with a different canonical form would change the hashes of global_hash
+    "librenauty>=0.1.1,<0.2",
+    "networkx",
+]
 classifiers = [
     "Programming Language :: Python :: 3",
     "License :: OSI Approved :: MIT License",
     "Operating System :: POSIX :: Linux",
-    "Operating System :: MacOS"
+    "Operating System :: MacOS",
+    "Operating System :: Microsoft :: Windows",
 ]
 
 [project.urls]
 "Homepage" = "https://github.com/calebh/dihash"
 "Bug Tracker" = "https://github.com/calebh/dihash/issues"
+
+[tool.setuptools]
+packages = ["dihash"]
